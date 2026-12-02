@@ -1,6 +1,6 @@
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, useLoader } from "@react-three/fiber";
-import { OrbitControls, Environment, ContactShadows } from "@react-three/drei";
+import { OrbitControls, ContactShadows } from "@react-three/drei";
 import * as THREE from "three";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import fbxAsset from "@/assets/heart.fbx.asset.json";
@@ -137,7 +137,8 @@ export default function HeartScene({ bpm = 72, hotspots = false, autoRotate = tr
         </div>
       )}
       <Canvas camera={{ position: [0, 0.2, 4.2], fov: 40 }} dpr={[1, 1.75]} gl={{ antialias: true, alpha: true }}>
-        <ambientLight intensity={0.5} />
+        <ambientLight intensity={0.8} />
+        <hemisphereLight args={["#dbeafe", "#0b1220", 0.8]} />
         <directionalLight position={[3, 4, 5]} intensity={1.6} color="#dbeafe" />
         <pointLight position={[-3, -1, 2]} intensity={8} color="#22d3ee" />
         <pointLight position={[3, -2, -2]} intensity={6} color="#8b5cf6" />
@@ -145,7 +146,6 @@ export default function HeartScene({ bpm = 72, hotspots = false, autoRotate = tr
           <ModelBoundary fallback={<FallbackHeart bpm={bpm} onReady={ready} />}>
             <FbxHeart bpm={bpm} onReady={ready} />
           </ModelBoundary>
-          <Environment preset="city" environmentIntensity={0.35} />
           <ContactShadows position={[0, -1.5, 0]} opacity={0.35} scale={6} blur={2.5} far={3} />
         </Suspense>
         {hotspots && HEART_HOTSPOTS.map((h) => <HotspotMarker key={h.id} h={h} active={active === h.id} onSelect={() => toggle(h.id)} />)}
