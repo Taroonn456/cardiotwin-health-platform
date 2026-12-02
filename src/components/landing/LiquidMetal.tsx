@@ -13,12 +13,12 @@ function hasWebGL(): boolean {
 }
 
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+  override state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
-  componentDidCatch() {}
-  render() {
+  override componentDidCatch() {}
+  override render() {
     return this.state.failed ? <StaticFallback /> : this.props.children;
   }
 }
