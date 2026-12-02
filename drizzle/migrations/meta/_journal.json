@@ -15,6 +15,13 @@
       "when": 1796245943203,
       "tag": "0001_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796250006173,
+      "tag": "0002_tighten_medications_read",
+      "breakpoints": true
     }
   ]
 }
