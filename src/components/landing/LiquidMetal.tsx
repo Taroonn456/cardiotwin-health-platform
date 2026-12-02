@@ -2,12 +2,12 @@ import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "
 import { ClientOnly } from "@tanstack/react-router";
 import { LiquidMetalFallback } from "./LiquidMetalFallback";
 
-const LiquidMetalScene = lazy(() => import("./LiquidMetalScene"));
+const GlassCube = lazy(() => import("@/components/ui/glass-cube"));
 
 function hasWebGL(): boolean {
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    return !!(c.getContext("webgl2"));
   } catch {
     return false;
   }
@@ -28,15 +28,15 @@ const StaticFallback = LiquidMetalFallback;
 
 function Gate() {
   const [ok, setOk] = useState<boolean | null>(null);
-  const [failed, setFailed] = useState(false);
+
   useEffect(() => setOk(hasWebGL()), []);
   if (ok === null) return null;
   if (!ok) return <StaticFallback />;
-  if (failed) return <StaticFallback />;
+
   return (
     <SceneBoundary>
       <Suspense fallback={null}>
-        <LiquidMetalScene onError={() => setFailed(true)} />
+        <div className="absolute inset-0 lg:left-[38%] lg:[mask-image:linear-gradient(to_right,transparent,black_30%)]"><GlassCube palette="blue" theme="dark" interactive={false} wheelZoom={false} className="h-full w-full" /></div>
       </Suspense>
     </SceneBoundary>
   );
