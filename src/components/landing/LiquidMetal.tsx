@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { ClientOnly } from "@tanstack/react-router";
+import { LiquidMetalFallback } from "./LiquidMetalFallback";
 
 const LiquidMetalScene = lazy(() => import("./LiquidMetalScene"));
 
@@ -23,28 +24,19 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-function StaticFallback() {
-  return (
-    <div
-      aria-hidden
-      className="absolute inset-0"
-      style={{
-        background:
-          "radial-gradient(circle at 60% 45%, rgba(203,213,225,0.35), rgba(59,130,246,0.15) 25%, rgba(251,146,60,0.08) 40%, transparent 60%)",
-      }}
-    />
-  );
-}
+const StaticFallback = LiquidMetalFallback;
 
 function Gate() {
   const [ok, setOk] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => setOk(hasWebGL()), []);
   if (ok === null) return null;
   if (!ok) return <StaticFallback />;
+  if (failed) return <StaticFallback />;
   return (
     <SceneBoundary>
       <Suspense fallback={null}>
-        <LiquidMetalScene />
+        <LiquidMetalScene onError={() => setFailed(true)} />
       </Suspense>
     </SceneBoundary>
   );

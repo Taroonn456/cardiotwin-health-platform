@@ -1,6 +1,5 @@
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 
 const NOISE = /* glsl */ `
@@ -79,19 +78,46 @@ function Blob() {
   );
 }
 
-export default function LiquidMetalScene() {
+function StudioEnv() {
+  const { scene } = useThree();
+  useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 128;
+    const g = c.getContext("2d")!;
+    const bg = g.createLinearGradient(0, 0, 0, 128);
+    bg.addColorStop(0, "#f8fafc"); bg.addColorStop(0.45, "#3a3f48"); bg.addColorStop(1, "#0b0c0f");
+    g.fillStyle = bg; g.fillRect(0, 0, 256, 128);
+    g.fillStyle = "#3b82f6"; g.fillRect(20, 40, 50, 40);
+    g.fillStyle = "#fb923c"; g.fillRect(150, 45, 50, 40);
+    g.fillStyle = "#ffffff"; g.fillRect(95, 20, 40, 18);
+    const tex = new THREE.CanvasTexture(c);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    scene.environment = tex;
+  }, [scene]);
+  return null;
+}
+
+export default function LiquidMetalScene({ onError }: { onError?: () => void }) {
   return (
-    <Canvas camera={{ position: [0, 0, 5], fov: 40 }} dpr={[1, 1.75]} gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}>
+    <Canvas
+      camera={{ position: [0, 0, 5], fov: 40 }}
+      dpr={[1, 1.5]}
+      resize={{ debounce: 50 }}
+      gl={{ antialias: true, alpha: true, powerPreference: "default", failIfMajorPerformanceCaveat: false, toneMapping: THREE.ACESFilmicToneMapping }}
+      onCreated={({ gl }) => {
+        gl.setClearColor(0x000000, 0);
+        gl.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); onError?.(); });
+      }}
+      style={{ background: "transparent" }}
+    >
+      <ambientLight intensity={0.35} />
+      <directionalLight position={[-4, 1, 3]} intensity={3} color="#3b82f6" />
+      <directionalLight position={[4, -1, 3]} intensity={3} color="#fb923c" />
+      <directionalLight position={[0, 4, 5]} intensity={4} color="#ffffff" />
+      <pointLight position={[1.5, 1.5, 3]} intensity={8} color="#ffffff" />
+      <StudioEnv />
       <Blob />
-      <Environment resolution={256}>
-        <color attach="background" args={["#2a2d33"]} />
-        <Lightformer form="rect" intensity={2.5} color="#ffffff" position={[0, 1, 6]} scale={[10, 3, 1]} />
-        <Lightformer form="rect" intensity={4} color="#fff4e6" position={[0, 4, 2]} scale={[8, 2, 1]} />
-        <Lightformer form="rect" intensity={3} color="#3b82f6" position={[-5, 0, 1]} rotation-y={Math.PI / 2} scale={[6, 4, 1]} />
-        <Lightformer form="rect" intensity={3} color="#fb923c" position={[5, -1, 1]} rotation-y={-Math.PI / 2} scale={[6, 4, 1]} />
-        <Lightformer form="rect" intensity={1.2} color="#cbd5e1" position={[0, -4, 2]} rotation-x={Math.PI / 2} scale={[10, 6, 1]} />
-        <Lightformer form="ring" intensity={2} color="#ffffff" position={[0, 0, -6]} scale={4} />
-      </Environment>
     </Canvas>
   );
 }

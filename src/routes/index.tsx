@@ -54,7 +54,7 @@ function Landing() {
     <div className="min-h-screen bg-background">
       <div className="relative overflow-hidden bg-charcoal">
         <div className="absolute inset-0" aria-hidden="true"><LiquidMetal /></div>
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-charcoal via-charcoal/70 to-transparent lg:via-charcoal/40" />
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-charcoal/80 via-charcoal/20 to-transparent max-lg:from-charcoal/50 max-lg:via-transparent" />
         <div className="relative">
         <SiteNav />
         <section className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-20 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-28 lg:pt-16">
