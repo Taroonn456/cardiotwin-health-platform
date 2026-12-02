@@ -1,0 +1,3 @@
+CREATE POLICY "ecg own read" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'ecg-files' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY "ecg own insert" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'ecg-files' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY "ecg own delete" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'ecg-files' AND (storage.foldername(name))[1] = auth.uid()::text);

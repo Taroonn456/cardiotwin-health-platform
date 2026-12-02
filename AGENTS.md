@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## CardioTwin project rules
+- Signed-in pages live under `src/routes/_app/` (pathless layout with client-side auth guard, sidebar, chat widget); data is read client-side with TanStack Query through RLS. Why: Supabase session is browser-held.
+- 3D heart: `src/components/heart/HeartScene.tsx` (React Three Fiber, FBX asset + downscaled textures), only loaded via `HeartViewer` (lazy + ClientOnly). Never use drei `<Html>` (it threw unmount/removeChild errors with React 19); use 3D meshes plus DOM overlays. Why: SSR safety and stability.
+- Demo/simulated values must always carry `SampleBadge`; never present them as patient data or real model output. Why: research-prototype honesty.
+- ECG processing goes through `requestEcgProcessing` server fn, which calls an external FastAPI service at `ECG_SERVICE_URL` (optional `ECG_SERVICE_TOKEN`); without it, records stay "uploaded". Why: no fabricated analysis.
+- AI chat (`/api/chat`, gpt-6-astra via Responses stream) and voice (`/api/transcribe`, gpt-transcribe) verify the Supabase bearer token in the handler. Chat UI is custom (scoped exception to AI Elements) to keep the widget lightweight.
+- Signup creates `user_profiles` via an `auth.users` trigger from signup metadata; validation rules live in `src/lib/validation.ts` with tests in `src/test/`. Auto-confirm email is on because signup must land on /dashboard.

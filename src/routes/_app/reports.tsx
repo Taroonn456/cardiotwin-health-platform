@@ -1,0 +1,103 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Download, FileText, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
+import { ecgQuery, historyQuery, profileQuery } from "@/lib/data";
+import { EmptyState, PageHeader, Panel } from "@/components/app/PageHeader";
+import { appHead } from "@/components/app/head";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export const Route = createFileRoute("/_app/reports")({
+  head: () => appHead("Reports", "Assessment history and downloadable reports."),
+  component: Reports,
+});
+
+function Reports() {
+  const { user } = useAuth();
+  const uid = user?.id ?? "";
+  const history = useQuery({ ...historyQuery(uid), enabled: !!uid });
+  const ecg = useQuery({ ...ecgQuery(uid), enabled: !!uid });
+  const profile = useQuery({ ...profileQuery(uid), enabled: !!uid });
+  const [busy, setBusy] = useState(false);
+  const hasData = (history.data?.length ?? 0) > 0 || (ecg.data?.length ?? 0) > 0;
+
+  async function exportPdf() {
+    setBusy(true);
+    try {
+      const { jsPDF } = await import("jspdf");
+      const doc = new jsPDF();
+      let y = 20;
+      const line = (t: string, size = 10, gap = 6) => {
+        doc.setFontSize(size);
+        for (const l of doc.splitTextToSize(t, 180) as string[]) {
+          if (y > 280) { doc.addPage(); y = 20; }
+          doc.text(l, 15, y);
+          y += gap;
+        }
+      };
+      line("CardioTwin — Cardiac Assessment Report", 18, 10);
+      line(`Generated ${new Date().toLocaleString()}`, 9);
+      line("Research prototype. Not a medical diagnosis. Review with a qualified clinician.", 9, 10);
+      const p = profile.data;
+      line("Patient", 13, 7);
+      line(p ? `${p.full_name} · Age ${p.age} · ${p.location} · ${p.email}` : `Account: ${user?.email ?? ""}`, 10, 10);
+      line("ECG records", 13, 7);
+      if (!ecg.data?.length) line("None", 10);
+      ecg.data?.forEach((r) => line(`${new Date(r.created_at).toLocaleDateString()}  ${r.file_name}  [${r.status}]${r.status === "processed" ? `  HR ${r.heart_rate ?? "-"}  QTc ${r.qtc_ms ?? "-"} ms` : ""}`));
+      y += 4;
+      line("Assessment history", 13, 7);
+      if (!history.data?.length) line("None", 10);
+      history.data?.forEach((h) => line(`${new Date(h.created_at).toLocaleString()}  ${h.summary}`));
+      doc.save(`cardiotwin-report-${new Date().toISOString().slice(0, 10)}.pdf`);
+      toast.success("Report downloaded");
+    } catch {
+      toast.error("Couldn't create the PDF");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const loading = history.isLoading || ecg.isLoading;
+  return (
+    <div className="mx-auto max-w-5xl">
+      <PageHeader
+        eyebrow="Records"
+        title="Reports"
+        description="Your assessment history and ECG reports, built only from data you've stored."
+        actions={hasData ? <Button onClick={exportPdf} disabled={busy} className="bg-brand">{busy ? <Loader2 className="animate-spin" /> : <Download />} Export PDF</Button> : undefined}
+      />
+      {loading ? <Skeleton className="h-40" /> : !hasData ? (
+        <EmptyState icon={<FileText className="h-8 w-8" />} title="No reports yet" text="Reports become available after you upload an ECG or complete an assessment." />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Panel>
+            <p className="font-semibold">Assessment history</p>
+            <ol className="mt-4 space-y-3 border-l border-border pl-4">
+              {history.data?.map((h) => (
+                <li key={h.id} className="relative">
+                  <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-accent" />
+                  <p className="text-sm">{h.summary}</p>
+                  <p className="text-xs text-muted-foreground">{new Date(h.created_at).toLocaleString()}</p>
+                </li>
+              ))}
+            </ol>
+          </Panel>
+          <Panel>
+            <p className="font-semibold">ECG reports</p>
+            <ul className="mt-4 divide-y divide-border">
+              {ecg.data?.map((r) => (
+                <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 py-3 text-sm">
+                  <span className="truncate">{r.file_name}</span>
+                  <span className="text-xs capitalize text-muted-foreground">{r.status}</span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
+      )}
+    </div>
+  );
+}
