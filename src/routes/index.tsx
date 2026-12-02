@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { SiteNav } from "@/components/landing/SiteNav";
 import { Reveal } from "@/components/landing/Reveal";
-import { HeartViewer } from "@/components/heart/HeartViewer";
+import { LiquidMetal } from "@/components/landing/LiquidMetal";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
 
@@ -52,8 +52,10 @@ function Landing() {
   const reduce = useReducedMotion();
   return (
     <div className="min-h-screen bg-background">
-      <div className="bg-hero relative overflow-hidden">
-        <div className="grid-bg pointer-events-none absolute inset-0 opacity-30 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
+      <div className="relative overflow-hidden bg-charcoal">
+        <div className="absolute inset-0" aria-hidden="true"><LiquidMetal /></div>
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-charcoal via-charcoal/70 to-transparent lg:via-charcoal/40" />
+        <div className="relative">
         <SiteNav />
         <section className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-20 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-28 lg:pt-16">
           <motion.div initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
@@ -83,25 +85,9 @@ function Landing() {
               ))}
             </dl>
           </motion.div>
-          <motion.div
-            className="relative aspect-square w-full"
-            initial={reduce ? false : { opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9, delay: 0.15 }}
-          >
-            <div className="absolute inset-[12%] rounded-full bg-primary/25 blur-3xl" />
-            <HeartViewer bpm={68} />
-            <div className="glass absolute left-0 top-[14%] hidden rounded-xl px-4 py-3 sm:block">
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Heart rate</p>
-              <p className="font-display text-xl font-bold">68 <span className="text-sm font-medium text-muted-foreground">bpm</span></p>
-            </div>
-            <div className="glass absolute bottom-[14%] right-0 hidden rounded-xl px-4 py-3 sm:block">
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">QTc (sample)</p>
-              <p className="font-display text-xl font-bold text-accent">412 <span className="text-sm font-medium text-muted-foreground">ms</span></p>
-            </div>
-            <p className="absolute bottom-0 left-1/2 -translate-x-1/2 text-[11px] text-muted-foreground">Drag to rotate · scroll to zoom</p>
-          </motion.div>
+          <div className="hidden aspect-square lg:block" />
         </section>
+        </div>
       </div>
 
       <section id="overview" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-24 sm:px-6">
