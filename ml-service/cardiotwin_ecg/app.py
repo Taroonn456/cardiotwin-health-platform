@@ -1,0 +1,89 @@
+"""FastAPI service matching CardioTwin's ECG_SERVICE_URL contract.
+
+POST /process {file_url, file_name} -> {heart_rate, qt_ms, qtc_ms, pr_ms, qrs_ms, features}
+Run: MODEL_PATH=artifacts/ecg_resnet.pt ECG_SERVICE_TOKEN=... uvicorn cardiotwin_ecg.app:app --port 8000
+"""
+from __future__ import annotations
+import io, json, os
+import httpx
+import numpy as np
+from fastapi import FastAPI, Header, HTTPException
+from pydantic import BaseModel
+from .data import CLASSES
+from .preprocess import TARGET_FS, heart_rate, preprocess, bandpass
+
+app = FastAPI(title="CardioTwin ECG service")
+TOKEN = os.getenv("ECG_SERVICE_TOKEN")
+DEFAULT_FS = float(os.getenv("ECG_DEFAULT_FS", "500"))
+MAX_BYTES = 20 * 1024 * 1024
+_model = None
+
+
+def get_model():
+    global _model
+    path = os.getenv("MODEL_PATH", "artifacts/ecg_resnet.pt")
+    if _model is None and os.path.exists(path):
+        import torch
+        from .model import ECGResNet
+        m = ECGResNet(); m.load_state_dict(torch.load(path, map_location="cpu")); m.eval(); _model = m
+    return _model
+
+
+def parse_signal(raw: bytes, name: str) -> np.ndarray:
+    if name.lower().endswith(".npy"):
+        return np.load(io.BytesIO(raw), allow_pickle=False)
+    rows = []
+    for line in raw.decode("utf-8", "ignore").splitlines():
+        vals = []
+        for c in line.replace(";", ",").replace("\t", ",").split(","):
+            try: vals.append(float(c))
+            except ValueError: pass
+        if vals: rows.append(vals)
+    if not rows: raise ValueError("no numeric samples")
+    w = max(set(map(len, rows)), key=[len(r) for r in rows].count)
+    arr = np.array([r for r in rows if len(r) == w])
+    if w in (13, 2): arr = arr[:, 1:]  # drop a leading time/index column
+    return arr
+
+
+class Req(BaseModel):
+    file_url: str
+    file_name: str = "ecg.csv"
+    sampling_rate: float | None = None
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "model_loaded": get_model() is not None}
+
+
+@app.post("/process")
+async def process(req: Req, authorization: str | None = Header(None)):
+    if TOKEN and authorization != f"Bearer {TOKEN}":
+        raise HTTPException(401, "unauthorized")
+    async with httpx.AsyncClient(timeout=30) as c:
+        r = await c.get(req.file_url)
+    if r.status_code != 200 or len(r.content) > MAX_BYTES:
+        raise HTTPException(400, "could not fetch file")
+    try:
+        x = parse_signal(r.content, req.file_name)
+    except Exception:
+        raise HTTPException(422, "unsupported ECG format")
+    x = x[:, None] if x.ndim == 1 else x
+    fs = req.sampling_rate or DEFAULT_FS
+    lead = x[:, 1] if x.shape[1] >= 2 else x[:, 0]  # lead II when 12-lead
+    hr = heart_rate(bandpass(lead[:, None].astype(float), fs)[:, 0], fs)
+    features: dict = {"sampling_rate_hz": fs, "leads": int(x.shape[1]), "duration_s": round(len(x) / fs, 2),
+                      "preprocessing": "resample 100 Hz, 0.5-40 Hz band-pass, 50 Hz notch, 10 s, z-score", "validated": False}
+    model = get_model()
+    if model is not None and x.shape[1] == 12:
+        import torch
+        z = torch.from_numpy(preprocess(x, fs)).T[None]
+        with torch.no_grad():
+            probs = torch.sigmoid(model(z))[0].numpy()
+        features["model"] = "ECGResNet (PTB-XL superclasses)"
+        features["superclass_probabilities"] = {c: round(float(p), 4) for c, p in zip(CLASSES, probs)}
+    else:
+        features["model_note"] = "Classifier needs a 12-lead recording and a trained model; only heart rate was computed."
+    # QT/PR/QRS need wave delineation, which this pipeline does not do yet: return null rather than guess.
+    return {"heart_rate": hr, "qt_ms": None, "qtc_ms": None, "pr_ms": None, "qrs_ms": None, "features": features}
