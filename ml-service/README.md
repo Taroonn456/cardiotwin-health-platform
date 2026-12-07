@@ -50,6 +50,26 @@ Training writes metrics, rejected-record counts, CV results, held-out prediction
 a preprocessing plot, and the model artifact. No PTB-XL training is run merely
 by starting the service.
 
+### Results reported by the shared Colab run
+
+The shared executed notebook used 17,084 training, 2,146 validation, and 2,158
+held-out test records, with no rejected records in those splits. It selected a
+common decision threshold of 0.495 on validation fold 9 and reported:
+
+| Held-out test metric | XGBoost | Logistic regression baseline |
+| --- | ---: | ---: |
+| Macro AUROC | 0.8943 | 0.8684 |
+| Macro average precision | 0.7626 | 0.7063 |
+| Macro F1 | 0.6826 | 0.6534 |
+| Exact-match accuracy | 0.5468 | 0.5009 |
+| Label accuracy | 0.8629 | 0.8425 |
+
+These figures are transcribed from the notebook outputs; they were not
+independently reproduced by a new PTB-XL training run in this repository. The
+notebook contains code and metrics, not the trained `cardiotwin_xgboost.joblib`
+artifact required for live inference. These research metrics do not establish
+clinical validity or patient-specific diagnostic accuracy.
+
 ### CardioTwin upload contract for XGBoost
 
 Export the WFDB physical signal (not integer ADC values) as CSV/TXT or `.npy`:
