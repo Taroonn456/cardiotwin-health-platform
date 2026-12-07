@@ -19,3 +19,58 @@ MODEL_PATH=artifacts/ecg_resnet.pt ECG_SERVICE_TOKEN=<choose-one> uvicorn cardio
 Deploy it anywhere public (Render, Railway, Fly, a GPU VM), then set `ECG_SERVICE_URL` and `ECG_SERVICE_TOKEN` in the app's secrets. Upload files: CSV/TXT (one column per lead, optional time column) or `.npy`; default sampling rate 500 Hz (`ECG_DEFAULT_FS`).
 
 Outputs are unvalidated research outputs and are marked `validated: false`.
+
+## Uploaded Colab notebook: CPU XGBoost pipeline
+
+`cardiotwin_ecg/xgboost_pipeline.py` contains the training code from
+`CardioTwin_XGBoost_Colab.ipynb`. It preserves the notebook's 156 amplitude/spectral
+features, five independent classifiers, patient-separated folds 1–8 / 9 / 10,
+four training-fold CV pairs, and validation-only common threshold selection.
+Unlike the ResNet path, it does **not** normalize away amplitude or crop/pad
+unsupported recordings. The notebook prose mentions scaling for all models;
+the actual code scales only the logistic regression baseline, not XGBoost.
+
+```bash
+pip install -r requirements-xgboost.txt
+# Download/extract PTB-XL using the uploaded notebook, or the official URL above.
+python -m cardiotwin_ecg.xgboost_pipeline train \
+  --data-root /path/to/ptb-xl/1.0.3 --output artifacts --jobs 2 --search-iterations 8
+python -m cardiotwin_ecg.xgboost_pipeline predict \
+  --record /path/to/records100/00000/00001_lr --model artifacts/cardiotwin_xgboost.joblib
+ECG_MODEL_BACKEND=xgboost MODEL_PATH=artifacts/cardiotwin_xgboost.joblib \
+  ECG_DEFAULT_FS=100 ECG_SERVICE_TOKEN=<your-private-token> \
+  uvicorn cardiotwin_ecg.app:app --host 0.0.0.0 --port 8000
+```
+
+You can use `cardiotwin_xgboost.joblib` produced by the Colab notebook directly.
+Only load a model you trained or otherwise trust: joblib files can execute code.
+Use matching scikit-learn/XGBoost versions for training and serving.
+The CPU requirements constrain pandas below 3 for WFDB 4.3.0 compatibility.
+Training writes metrics, rejected-record counts, CV results, held-out predictions,
+a preprocessing plot, and the model artifact. No PTB-XL training is run merely
+by starting the service.
+
+### CardioTwin upload contract for XGBoost
+
+Export the WFDB physical signal (not integer ADC values) as CSV/TXT or `.npy`:
+**1,000 rows × 12 columns, 100 Hz, amplitudes in mV**, ordered
+`I, II, III, aVR, aVL, aVF, V1, V2, V3, V4, V5, V6`.
+An optional leading time column is supported for 13-column text files.
+Do not upload the `.dat` file alone; training reads WFDB `.hea`/`.dat` pairs,
+whereas the website currently accepts single exported waveform files.
+Text/NumPy files do not prove units or lead order: the exporter must ensure them.
+More than 1% nonfinite samples per lead, all-flat traces, wrong shapes, and
+non-100 Hz requests are rejected, not silently converted.
+
+`/process` retains the website's existing response format: measured heart rate,
+five superclass scores/threshold flags under `features`, and null QT/QTc/PR/QRS.
+If the artifact is absent, it computes heart rate but returns no classifier scores.
+These are uncalibrated research classification outputs, **not clinical risk
+estimates or diagnoses**. The existing site stores the features; this change
+does not add a new clinical-risk display.
+
+Deploy this Python folder and your trained artifact to an external Python host,
+then set `ECG_SERVICE_URL` and `ECG_SERVICE_TOKEN` in CardioTwin's secrets.
+No public service address, trained PTB-XL artifact, or live app connection is
+created by these source changes. Tests use synthetic signals only:
+`python -m pytest -q tests`.

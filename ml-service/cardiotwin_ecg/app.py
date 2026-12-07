@@ -14,15 +14,22 @@ from .preprocess import TARGET_FS, heart_rate, preprocess, bandpass
 
 app = FastAPI(title="CardioTwin ECG service")
 TOKEN = os.getenv("ECG_SERVICE_TOKEN")
-DEFAULT_FS = float(os.getenv("ECG_DEFAULT_FS", "500"))
+BACKEND = os.getenv("ECG_MODEL_BACKEND", "resnet")
+if BACKEND not in ("resnet", "xgboost"):
+    raise ValueError("ECG_MODEL_BACKEND must be resnet or xgboost")
+DEFAULT_FS = float(os.getenv("ECG_DEFAULT_FS", "100" if BACKEND == "xgboost" else "500"))
 MAX_BYTES = 20 * 1024 * 1024
 _model = None
 
 
 def get_model():
     global _model
-    path = os.getenv("MODEL_PATH", "artifacts/ecg_resnet.pt")
+    path = os.getenv("MODEL_PATH", "artifacts/cardiotwin_xgboost.joblib" if BACKEND == "xgboost" else "artifacts/ecg_resnet.pt")
     if _model is None and os.path.exists(path):
+        if BACKEND == "xgboost":
+            from .xgboost_inference import load_artifact
+            _model = load_artifact(path)
+            return _model
         import torch
         from .model import ECGResNet
         m = ECGResNet(); m.load_state_dict(torch.load(path, map_location="cpu")); m.eval(); _model = m
@@ -54,7 +61,7 @@ class Req(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "model_loaded": get_model() is not None}
+    return {"ok": True, "backend": BACKEND, "model_loaded": get_model() is not None, "validated": False}
 
 
 @app.post("/process")
@@ -70,7 +77,25 @@ async def process(req: Req, authorization: str | None = Header(None)):
     except Exception:
         raise HTTPException(422, "unsupported ECG format")
     x = x[:, None] if x.ndim == 1 else x
-    fs = req.sampling_rate or DEFAULT_FS
+    fs = req.sampling_rate if req.sampling_rate is not None else DEFAULT_FS
+    if not np.isfinite(fs) or fs <= 0 or x.ndim != 2 or x.shape[1] == 0 or len(x) < 32:
+        raise HTTPException(422, "Invalid sampling rate or waveform dimensions")
+    if BACKEND == "xgboost":
+        from .xgboost_inference import score_signal
+        from .xgboost_pipeline import preprocess as clean_xgboost, SignalQualityError
+        model = get_model()
+        try:
+            if fs != 100:
+                raise SignalQualityError("XGBoost requires a 100 Hz recording")
+            clean = clean_xgboost(x)
+            features = {"model_note": "No trained XGBoost artifact is loaded; no classification was run.", "validated": False}
+            if model is not None:
+                clean, features = score_signal(x, fs, model)
+        except SignalQualityError as error:
+            raise HTTPException(422, str(error)) from error
+        features.update({"sampling_rate_hz": fs, "leads": 12, "duration_s": 10.0})
+        hr = heart_rate(clean[:, 1], fs)
+        return {"heart_rate": hr, "qt_ms": None, "qtc_ms": None, "pr_ms": None, "qrs_ms": None, "features": features}
     lead = x[:, 1] if x.shape[1] >= 2 else x[:, 0]  # lead II when 12-lead
     hr = heart_rate(bandpass(lead[:, None].astype(float), fs)[:, 0], fs)
     features: dict = {"sampling_rate_hz": fs, "leads": int(x.shape[1]), "duration_s": round(len(x) / fs, 2),

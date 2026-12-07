@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+artifacts/
+cardiotwin_xgboost_results/
+ptbxl_data/

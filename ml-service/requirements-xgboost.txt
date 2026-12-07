@@ -1,0 +1,13 @@
+# CPU-only environment matching CardioTwin_XGBoost_Colab.ipynb; no PyTorch needed.
+numpy>=1.26.4
+scipy>=1.13
+pandas>=2.2.3,<3
+wfdb==4.3.0
+scikit-learn==1.8.0
+xgboost-cpu==3.2.0
+joblib>=1.4
+matplotlib>=3.8
+fastapi>=0.110
+uvicorn>=0.29
+httpx>=0.27
+pytest>=8
