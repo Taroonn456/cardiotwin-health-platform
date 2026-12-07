@@ -1,0 +1,2 @@
+-r requirements-xgboost.txt
+streamlit>=1.50,<2

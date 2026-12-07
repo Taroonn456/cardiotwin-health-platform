@@ -94,3 +94,23 @@ then set `ECG_SERVICE_URL` and `ECG_SERVICE_TOKEN` in CardioTwin's secrets.
 No public service address, trained PTB-XL artifact, or live app connection is
 created by these source changes. Tests use synthetic signals only:
 `python -m pytest -q tests`.
+
+## Streamlit ECG demo
+
+The optional Streamlit interface uploads the same supported ECG formats, plots
+the filtered lead II trace, measures heart rate, and displays model scores only
+when the operator-owned artifact is installed. It never accepts joblib uploads
+from visitors.
+
+```bash
+pip install -r requirements-streamlit.txt
+MODEL_PATH=artifacts/cardiotwin_xgboost.joblib \
+  streamlit run streamlit_app.py --server.address 0.0.0.0 --server.port 8501
+```
+
+For container hosting, `Dockerfile` runs the FastAPI service used by CardioTwin
+and `Dockerfile.streamlit` runs the additional demo. Both expect the trusted
+model at `/data/cardiotwin_xgboost.joblib` by default; mount or otherwise supply
+the artifact there and override `MODEL_PATH` if needed. The FastAPI service also
+requires a strong `ECG_SERVICE_TOKEN` before it is exposed publicly. Neither
+container includes a trained model by itself.
