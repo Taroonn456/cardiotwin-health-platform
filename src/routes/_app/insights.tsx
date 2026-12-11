@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Brain, FlaskConical } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { clinicalQuery, predictionsQuery } from "@/lib/data";
+import { clinicalQuery, ecgQuery, predictionsQuery } from "@/lib/data";
+import { EcgScores } from "@/components/app/EcgScores";
+import { Link } from "@tanstack/react-router";
 import { EmptyState, PageHeader, Panel, SampleBadge } from "@/components/app/PageHeader";
 import { appHead } from "@/components/app/head";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,7 +37,12 @@ function Insights() {
   const uid = user?.id ?? "";
   const preds = useQuery({ ...predictionsQuery(uid), enabled: !!uid });
   const clin = useQuery({ ...clinicalQuery(uid), enabled: !!uid });
+  const ecg = useQuery({ ...ecgQuery(uid), enabled: !!uid });
   const real = preds.data?.[0];
+  const scoredEcg = ecg.data?.find((r) => {
+    const f = r.features as Record<string, unknown> | null;
+    return r.status === "processed" && !!f && typeof f === "object" && !!f["superclass_probabilities"];
+  });
   const realShap = real?.explanations?.[0]?.feature_importances as Record<string, number> | undefined;
   const c = clin.data?.[0];
 
@@ -45,15 +52,20 @@ function Insights() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
           <div className="flex items-center justify-between"><p className="font-semibold">Your model output</p><span className="text-[10px] uppercase tracking-wider text-muted-foreground">Real data</span></div>
-          {preds.isLoading ? <Skeleton className="mt-4 h-40" /> : real ? (
+          {preds.isLoading || ecg.isLoading ? <Skeleton className="mt-4 h-40" /> : real ? (
             <div className="mt-4">
               <p className="font-display text-4xl font-bold">{real.risk_score != null ? `${Math.round(Number(real.risk_score) * 100)}%` : "—"}</p>
               <p className="text-sm text-muted-foreground">{real.model_name} {real.model_version} · {new Date(real.created_at).toLocaleDateString()}</p>
               {!real.is_validated && <p className="mt-3 rounded-md border border-warning/40 bg-warning/10 p-2 text-xs text-warning">Research estimate from an unvalidated model — not a diagnosis.</p>}
               {realShap && <ShapChart data={Object.entries(realShap).map(([feature, value]) => ({ feature, value }))} />}
             </div>
+          ) : scoredEcg ? (
+            <div className="mt-4">
+              <p className="text-sm text-muted-foreground">Latest analyzed ECG: <span className="text-foreground">{scoredEcg.file_name}</span> · {new Date(scoredEcg.created_at).toLocaleString()}</p>
+              <EcgScores features={scoredEcg.features} />
+            </div>
           ) : (
-            <div className="mt-4"><EmptyState icon={<Brain className="h-8 w-8" />} title="No model output yet" text="Predictions appear here once the Random Forest/XGBoost service is deployed and has scored one of your processed ECGs." /></div>
+            <div className="mt-4"><EmptyState icon={<Brain className="h-8 w-8" />} title="No model output yet" text="Upload an ECG and click Analyze on the ECG Analysis page; its research scores will appear here." /><Link to="/ecg" className="mt-3 inline-block text-sm text-accent underline">Go to ECG Analysis</Link></div>
           )}
         </Panel>
         <Panel>
