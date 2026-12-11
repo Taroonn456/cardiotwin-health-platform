@@ -4,8 +4,10 @@
 - [x] Explain unsupported image layouts without inventing scores; display image scores as unvalidated research classifications.
 - [x] Document supplied rendered-image benchmark metrics and unmeasured real-scan accuracy.
 - [x] Verify CNN inference, checkpoint compatibility, API authorization, no-OCR scoring and unsupported-layout behavior (23 ECG tests; 18 frontend tests passed; app build OK).
-- [ ] Verify the new image CNN on live Render after GitHub sync and its automatic rebuild. Render currently serves the older image-OCR version; automatic deployment on main-branch commits is enabled.
-- [ ] Re-test HB(100).jpg through the signed-in app after that deployment. The supplied archive does not include the report image and no live preview viewer was available for this check.
+- [x] Verify the new image CNN on live Render: deployment is live and health reports image_model_loaded true.
+- [x] Upload the supplied MI_100.jpg through the signed-in app and analyze on Render: processed with NORM 2%, MI 89%, STTC 2%, CD 73%, HYP 4%; temporary test upload removed.
+- [x] Clarify that missing printed measurements do not mean image classification failed.
+- [ ] Re-test HB(100).jpg when the report is supplied; that image is not in the uploaded model archive.
 
 # Earlier outstanding service tasks (outside this request)
 - [ ] Set a shared ECG service access token on Render and CardioTwin.

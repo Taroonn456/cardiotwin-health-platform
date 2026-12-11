@@ -49,7 +49,7 @@ function ImageReportDetails({ report }: { report: NonNullable<ReturnType<typeof 
     <div className="mt-2 space-y-1 text-xs">
       <p className="font-semibold">Read from the printed ECG report</p>
       {report.status === "no_readable_measurements" ? (
-        <p className="text-muted-foreground">No readable measurements found. Try a sharper photo that includes the printed measurements.</p>
+        <p className="text-muted-foreground">No readable printed measurements found. Printed values may be absent or unclear; this does not prevent image-based classification on supported reports.</p>
       ) : (
         <>
           <dl className="flex flex-wrap gap-x-4 gap-y-1">
