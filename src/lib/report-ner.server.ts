@@ -47,7 +47,8 @@ export async function analyzeReport(request: Request): Promise<Response> {
 
   const endpoint = process.env["REPORT_NER_URL"];
   const token = process.env["REPORT_NER_TOKEN"];
-  if (!endpoint || !token) return fail("Report review service is not connected. You can still use ordinary chat.", 503);
+  // A missing dependency is not a dev-server failure. Reserve 503 for the host.
+  if (!endpoint || !token) return fail("Report review service is not connected. You can still use ordinary chat.", 424);
 
   try {
     const response = await fetch(`${endpoint.replace(/\/$/, "")}/extract`, {
@@ -62,9 +63,9 @@ export async function analyzeReport(request: Request): Promise<Response> {
       if (detail.startsWith("The report exceeds")) return fail("The report exceeds 12,000 characters. Send a shorter excerpt.", 422);
       return fail("Could not read the report. Paste its text or upload a clear PNG or JPEG page.", 422);
     }
-    if (!response.ok) return fail("Report review is temporarily unavailable.", 503);
+    if (!response.ok) return fail("Report review is temporarily unavailable.", 502);
     return Response.json(reportResult.parse(await response.json()), { headers });
   } catch {
-    return fail("Report review is temporarily unavailable.", 503);
+    return fail("Report review is temporarily unavailable.", 502);
   }
 }
