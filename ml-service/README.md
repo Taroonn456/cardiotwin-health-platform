@@ -137,3 +137,9 @@ chosen on validation fold 9. Both containers load it by default; the older
 
 Fold 10 was already used for the previous benchmark, so this is a reused
 benchmark; external validation is still pending. Research outputs only.
+
+## ECG report images
+
+The same authenticated `POST /process` accepts PNG and JPEG report images. CardioTwin's **ECG Analysis → Upload → Analyze** flow reads printed heart rate, PR, QRS, QT and QTc when the labels and units are legible. Send an upright photo or scan under 12 megapixels. Empty or ambiguous fields are omitted.
+
+This uses local English Tesseract OCR. The FastAPI Dockerfile installs the engine and language data. For native development install `tesseract-ocr` and `tesseract-ocr-eng` (Debian/Ubuntu) and the Python requirements. OCR results are returned under `features.image_report` and displayed as printed values. The waveform measurement fields stay null. The service stores no raw OCR transcript and produces no waveform-model probabilities for an image. An image containing only traces needs a separate digitization pipeline.

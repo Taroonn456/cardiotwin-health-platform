@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /** Parametric single-beat lead II waveform used only for simulation/visualization. */
 export function simulateBeat(bpm: number, qtMs: number, samples = 400): { t: number; v: number }[] {
   const rr = 60000 / bpm;
@@ -31,4 +33,22 @@ export function parseEcgText(text: string, max = 5000): number[] {
     if (out.length >= max) break;
   }
   return out;
+}
+
+const imageReport = z.object({
+  source: z.literal("printed_ecg_report_ocr"),
+  status: z.enum(["extracted", "no_readable_measurements"]),
+  measurements: z.object({
+    heart_rate_bpm: z.number().int().positive().optional(),
+    pr_ms: z.number().int().positive().optional(),
+    qrs_ms: z.number().int().positive().optional(),
+    qt_ms: z.number().int().positive().optional(),
+    qtc_ms: z.number().int().positive().optional(),
+  }),
+});
+const imageFeatures = z.object({ image_report: imageReport });
+
+export function readEcgImageReport(features: unknown) {
+  const result = imageFeatures.safeParse(features);
+  return result.success ? result.data.image_report : null;
 }

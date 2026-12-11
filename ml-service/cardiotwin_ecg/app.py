@@ -4,11 +4,14 @@ POST /process {file_url, file_name} -> {heart_rate, qt_ms, qtc_ms, pr_ms, qrs_ms
 Run: MODEL_PATH=artifacts/ecg_resnet.pt ECG_SERVICE_TOKEN=... uvicorn cardiotwin_ecg.app:app --port 8000
 """
 from __future__ import annotations
-import io, json, os
+import io, os
+import subprocess
 import httpx
 import numpy as np
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
+from .image_report import ImageReportError, extract_image_report, is_report_image
 from .data import CLASSES
 from .preprocess import TARGET_FS, heart_rate, preprocess, bandpass
 
@@ -72,6 +75,17 @@ async def process(req: Req, authorization: str | None = Header(None)):
         r = await c.get(req.file_url)
     if r.status_code != 200 or len(r.content) > MAX_BYTES:
         raise HTTPException(400, "could not fetch file")
+    if is_report_image(req.file_name):
+        try:
+            report = await run_in_threadpool(extract_image_report, r.content)
+        except ImageReportError as error:
+            raise HTTPException(422, str(error)) from error
+        except (OSError, subprocess.SubprocessError) as error:
+            raise HTTPException(503, "ECG report image processing is unavailable.") from error
+        return {
+            "heart_rate": None, "qt_ms": None, "qtc_ms": None, "pr_ms": None, "qrs_ms": None,
+            "features": {"validated": False, "image_report": report},
+        }
     try:
         x = parse_signal(r.content, req.file_name)
     except Exception:

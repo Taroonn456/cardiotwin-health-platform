@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ecgQuery } from "@/lib/data";
 import { ECG_ALLOWED_EXT, validateEcgFile } from "@/lib/validation";
-import { parseEcgText } from "@/lib/ecg";
+import { parseEcgText, readEcgImageReport } from "@/lib/ecg";
 import { requestEcgProcessing } from "@/lib/ecg.functions";
 import { EcgTrace } from "@/components/app/EcgTrace";
 import { EcgScores } from "@/components/app/EcgScores";
@@ -30,7 +30,39 @@ const NUMERIC_EXT = ["csv", "txt", "npy"];
 function isNumericExport(name: string) {
   return NUMERIC_EXT.includes(name.split(".").pop()?.toLowerCase() ?? "");
 }
-const REFERENCE_ONLY_NOTE = "Images and PDFs are stored for reference only — analysis needs the numbers behind the trace, so upload a CSV or TXT export.";
+const IMAGE_EXT = ["png", "jpg", "jpeg"];
+function isReportImage(name: string) {
+  return IMAGE_EXT.includes(name.split(".").pop()?.toLowerCase() ?? "");
+}
+const REFERENCE_ONLY_NOTE = "This file type is stored for reference only — upload a CSV or TXT export for signal analysis, or a PNG/JPEG report photo to read its printed measurements.";
+const IMAGE_NOTE = "Photos are read for printed measurements only (heart rate, PR, QRS, QT, QTc). The five research scores need a CSV or TXT waveform export.";
+
+function ImageReportDetails({ report }: { report: NonNullable<ReturnType<typeof readEcgImageReport>> }) {
+  const items = [
+    ["Heart rate", report.measurements.heart_rate_bpm, "bpm"],
+    ["PR", report.measurements.pr_ms, "ms"],
+    ["QRS", report.measurements.qrs_ms, "ms"],
+    ["QT", report.measurements.qt_ms, "ms"],
+    ["QTc", report.measurements.qtc_ms, "ms"],
+  ] as const;
+  return (
+    <div className="mt-2 space-y-1 text-xs">
+      <p className="font-semibold">Read from the printed ECG report</p>
+      {report.status === "no_readable_measurements" ? (
+        <p className="text-muted-foreground">No readable measurements found. Try a sharper photo that includes the printed measurements.</p>
+      ) : (
+        <>
+          <dl className="flex flex-wrap gap-x-4 gap-y-1">
+            {items.map(([label, value, unit]) => value !== undefined ? (
+              <div key={label} className="flex gap-1"><dt>{label}</dt><dd className="font-medium">{value} {unit}</dd></div>
+            ) : null)}
+          </dl>
+          <p className="text-muted-foreground">Check the extracted values against the original report.</p>
+        </>
+      )}
+    </div>
+  );
+}
 
 function EcgPage() {
   const { user } = useAuth();
@@ -109,7 +141,7 @@ function EcgPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader eyebrow="Signal analysis" title="ECG Analysis" description="Upload ECG exports to your private, encrypted storage. Feature extraction runs once the ECG processing service is connected — results are never invented." />
+      <PageHeader eyebrow="Signal analysis" title="ECG Analysis" description="Upload a waveform export for signal analysis or an ECG report photo to read printed measurements." />
       <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <Panel>
           <div
@@ -132,7 +164,7 @@ function EcgPage() {
               <Button onClick={() => upload.mutate()} disabled={upload.isPending} className="bg-brand">{upload.isPending && <Loader2 className="animate-spin" />} Upload</Button>
             </div>
           )}
-          {file && !isNumericExport(file.name) && <p className="mt-2 text-xs text-muted-foreground">{REFERENCE_ONLY_NOTE}</p>}
+          {file && !isNumericExport(file.name) && <p className="mt-2 text-xs text-muted-foreground">{isReportImage(file.name) ? IMAGE_NOTE : REFERENCE_ONLY_NOTE}</p>}
         </Panel>
         <Panel>
           <p className="font-semibold">Preview</p>
@@ -154,19 +186,24 @@ function EcgPage() {
           <EmptyState icon={<Activity className="h-8 w-8" />} title="No ECGs yet" text="Upload your first ECG file above to start your assessment history." />
         ) : (
           <div className="grid gap-3">
-            {records.data?.map((r) => (
+            {records.data?.map((r) => {
+              const imageReport = readEcgImageReport(r.features);
+              return (
               <div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card p-4 sm:flex">
                 <div className="min-w-0 sm:flex-1">
                   <p className="truncate font-medium">{r.file_name}</p>
                   <p className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString()} · {(r.file_size / 1024).toFixed(1)} KB</p>
                   {r.status === "processed" && (
+                    imageReport ? <ImageReportDetails report={imageReport} /> :
                     <p className="mt-1 text-xs">HR {r.heart_rate ?? "—"} bpm · PR {r.pr_ms ?? "—"} · QRS {r.qrs_ms ?? "—"} · QTc {r.qtc_ms ?? "—"} ms</p>
                   )}
                   {r.status === "failed" && (
                     <p className="mt-1 text-xs text-muted-foreground">
                       {isNumericExport(r.file_name)
                         ? "The processing service couldn't read this file. Check that it's a 12-lead, 100 Hz export."
-                        : REFERENCE_ONLY_NOTE}
+                        : isReportImage(r.file_name)
+                          ? "The image couldn't be read. Upload an upright, sharp PNG or JPEG under 12 megapixels."
+                          : REFERENCE_ONLY_NOTE}
                     </p>
                   )}
                   <EcgScores features={r.features} />
@@ -178,7 +215,8 @@ function EcgPage() {
                   <Button size="icon" variant="ghost" aria-label={`Delete ${r.file_name}`} onClick={() => remove.mutate(r)}><Trash2 /></Button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
