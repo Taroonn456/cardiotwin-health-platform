@@ -8,6 +8,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg"}
 MAX_PIXELS = 12_000_000
+OCR_TIMEOUT_S = 25
 LABELS = {
     "heart_rate_bpm": r"heart\s+rate|vent\.?\s*(?:ricular\s+)?rate|hr",
     "pr_ms": r"p[\s-]*r\s*interval|p[\s-]*r\s*int\.?|p[\s-]*r",
@@ -66,14 +67,19 @@ def normalize_image(raw: bytes) -> bytes:
 
 def extract_image_report(raw: bytes) -> dict:
     image = normalize_image(raw)
-    result = subprocess.run(
-        ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "11"],
-        input=image,
-        capture_output=True,
-        timeout=12,
-        check=True,
-    )
-    measurements = parse_report_text(result.stdout.decode("utf-8", errors="replace"))
+    try:
+        result = subprocess.run(
+            ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "11"],
+            input=image,
+            capture_output=True,
+            timeout=OCR_TIMEOUT_S,
+            check=True,
+        )
+        text = result.stdout.decode("utf-8", errors="replace")
+    except subprocess.TimeoutExpired:
+        # Dense trace grids can exhaust OCR time; nothing legible was read.
+        text = ""
+    measurements = parse_report_text(text)
     return {
         "source": "printed_ecg_report_ocr",
         "status": "extracted" if measurements else "no_readable_measurements",

@@ -71,3 +71,15 @@ def test_image_upload_reads_only_printed_measurements(monkeypatch, printed):
     else:
         assert report["status"] == "no_readable_measurements"
         assert report["measurements"] == {}
+
+
+def test_ocr_timeout_reports_no_readable_measurements(monkeypatch):
+    import subprocess
+    from cardiotwin_ecg import image_report
+    def slow(*a, **k):
+        raise subprocess.TimeoutExpired("tesseract", 25)
+    monkeypatch.setattr(image_report.subprocess, "run", slow)
+    picture = Image.new("RGB", (50, 50), "white")
+    raw = io.BytesIO(); picture.save(raw, format="JPEG")
+    report = image_report.extract_image_report(raw.getvalue())
+    assert report["status"] == "no_readable_measurements" and report["measurements"] == {}
