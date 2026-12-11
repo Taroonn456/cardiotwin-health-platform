@@ -15,3 +15,7 @@
 - [ ] Deploy the trained model to Render (blocked: Render account access and trained model artifact).
 - [ ] Connect the deployed service to CardioTwin (blocked: public service URL and shared access token).
 - [ ] Upload and analyze the downloaded real PTB-XL ECG through the signed-in app (blocked: completed deployment and connection).
+- [x] ECG service live on Render (https://cardiotwin-ecg.onrender.com, XGBoost morphology model loaded); ECG_SERVICE_URL set.
+- [ ] Real upload test through CardioTwin's ECG page (sign in, upload a 12-lead 100 Hz CSV).
+- [ ] Add ECG_SERVICE_TOKEN to both Render and the app to lock the service.
+- [ ] Remove leftover test file ecg-files/service-test/ptbxl_00001_lr.csv.
