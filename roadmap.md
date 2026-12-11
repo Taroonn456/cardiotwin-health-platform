@@ -16,6 +16,8 @@
 - [ ] Connect the deployed service to CardioTwin (blocked: public service URL and shared access token).
 - [ ] Upload and analyze the downloaded real PTB-XL ECG through the signed-in app (blocked: completed deployment and connection).
 - [x] ECG service live on Render (https://cardiotwin-ecg.onrender.com, XGBoost morphology model loaded); ECG_SERVICE_URL set.
-- [ ] Real upload test through CardioTwin's ECG page (sign in, upload a 12-lead 100 Hz CSV).
+- [x] Real upload test through CardioTwin's ECG page (test account uploaded a real 12-lead 100 Hz CSV; record reached "processed" with HR 64.2 bpm and the five superclass scores stored).
+- [x] Show the five research classification scores on the ECG page for processed records, labelled unvalidated and not a diagnosis.
+- [x] Explain failed analyses: images/PDFs are stored for reference only and cannot be analysed; numeric exports that fail point at the 12-lead 100 Hz requirement.
 - [ ] Add ECG_SERVICE_TOKEN to both Render and the app to lock the service.
-- [ ] Remove leftover test file ecg-files/service-test/ptbxl_00001_lr.csv.
+- [ ] Remove leftover test file ecg-files/service-test/ptbxl_00001_lr.csv (still present; the sandbox's backend access is read-only, so it can't be deleted from here).

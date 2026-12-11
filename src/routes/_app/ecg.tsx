@@ -11,6 +11,7 @@ import { ECG_ALLOWED_EXT, validateEcgFile } from "@/lib/validation";
 import { parseEcgText } from "@/lib/ecg";
 import { requestEcgProcessing } from "@/lib/ecg.functions";
 import { EcgTrace } from "@/components/app/EcgTrace";
+import { EcgScores } from "@/components/app/EcgScores";
 import { EmptyState, PageHeader, Panel } from "@/components/app/PageHeader";
 import { appHead } from "@/components/app/head";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,13 @@ export const Route = createFileRoute("/_app/ecg")({
 });
 
 type Preview = { kind: "trace"; points: number[] } | { kind: "image"; url: string } | { kind: "pdf"; url: string } | { kind: "none" };
+
+/** Only numeric exports carry the samples the processing service can read. */
+const NUMERIC_EXT = ["csv", "txt", "npy"];
+function isNumericExport(name: string) {
+  return NUMERIC_EXT.includes(name.split(".").pop()?.toLowerCase() ?? "");
+}
+const REFERENCE_ONLY_NOTE = "Images and PDFs are stored for reference only — analysis needs the numbers behind the trace, so upload a CSV or TXT export.";
 
 function EcgPage() {
   const { user } = useAuth();
@@ -124,6 +132,7 @@ function EcgPage() {
               <Button onClick={() => upload.mutate()} disabled={upload.isPending} className="bg-brand">{upload.isPending && <Loader2 className="animate-spin" />} Upload</Button>
             </div>
           )}
+          {file && !isNumericExport(file.name) && <p className="mt-2 text-xs text-muted-foreground">{REFERENCE_ONLY_NOTE}</p>}
         </Panel>
         <Panel>
           <p className="font-semibold">Preview</p>
@@ -153,6 +162,14 @@ function EcgPage() {
                   {r.status === "processed" && (
                     <p className="mt-1 text-xs">HR {r.heart_rate ?? "—"} bpm · PR {r.pr_ms ?? "—"} · QRS {r.qrs_ms ?? "—"} · QTc {r.qtc_ms ?? "—"} ms</p>
                   )}
+                  {r.status === "failed" && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {isNumericExport(r.file_name)
+                        ? "The processing service couldn't read this file. Check that it's a 12-lead, 100 Hz export."
+                        : REFERENCE_ONLY_NOTE}
+                    </p>
+                  )}
+                  <EcgScores features={r.features} />
                 </div>
                 <Badge variant={r.status === "processed" ? "default" : r.status === "failed" ? "destructive" : "secondary"} className="shrink-0 capitalize">{r.status === "uploaded" ? "Awaiting processing" : r.status}</Badge>
                 <div className="col-span-2 flex shrink-0 gap-1">
