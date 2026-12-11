@@ -12,3 +12,9 @@
 # Earlier outstanding service tasks (outside this request)
 - [ ] Set a shared ECG service access token on Render and CardioTwin.
 - [ ] Remove the earlier leftover storage test file: ecg-files/service-test/ptbxl_00001_lr.csv.
+
+# Cardi report review
+- [x] Integrate supplied CardioNER service and authenticated report review in the existing widget.
+- [x] Verify synthetic mention categories, context preservation, limits, isolated explanations, errors and authorization (fixture extraction; real authenticated Cardi explanation).
+- [x] Run frontend tests (41 passed), service tests (15 passed), signed-in desktop/mobile browser checks and production build (passed).
+- [ ] Connect and verify real CardioNER inference; user confirmed not deployed; waits on private service deployment and matching REPORT_NER_URL / REPORT_NER_TOKEN.

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { ChatReportReview } from "@/components/app/ChatReportReview";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -153,6 +154,7 @@ export function ChatWidget() {
             <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close assistant"><X /></Button>
           </header>
           <div className="flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
+            <ChatReportReview token={token} disabled={busy || recording || transcribing} />
             {msgs.length === 0 && (
               <div className="space-y-3 text-sm text-muted-foreground">
                 <p>Hi! I can explain ECG terms, what the simulated twin parameters mean, or help you find your way around. Type or tap the mic to speak.</p>
