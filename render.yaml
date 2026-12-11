@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: cardiotwin-ecg
+    runtime: docker
+    rootDir: ml-service
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ECG_SERVICE_TOKEN
+        generateValue: true
