@@ -1,0 +1,30 @@
+{
+  "reference_features": [
+    "age",
+    "sex",
+    "cp",
+    "trestbps",
+    "chol",
+    "fbs",
+    "restecg",
+    "thalach",
+    "exang",
+    "oldpeak",
+    "slope"
+  ],
+  "seed": 42,
+  "training_records": 242,
+  "test_records": 61,
+  "accuracy": 0.9016393442622951,
+  "roc_auc": 0.9437229437229437,
+  "confusion_matrix": [
+    [
+      29,
+      4
+    ],
+    [
+      2,
+      26
+    ]
+  ]
+}

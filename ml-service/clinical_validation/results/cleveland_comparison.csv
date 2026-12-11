@@ -1,0 +1,6 @@
+model,mean_cv_roc_auc,cv_std_roc_auc,best_parameters
+Logistic Regression,0.8828588464005129,0.02668294172141961,{'model__C': 10}
+Random Forest,0.8700021043771045,0.03803556461193263,"{'model__max_depth': 3, 'model__min_samples_leaf': 2}"
+XGBoost,0.8630889750681418,0.03036546463739321,"{'model__max_depth': 2, 'model__reg_lambda': 5}"
+SVM,0.878259279300946,0.02774978167567268,"{'model__C': 0.1, 'model__kernel': 'linear'}"
+CatBoost,0.8685846560846562,0.030484339957196196,"{'model__depth': 4, 'model__l2_leaf_reg': 5}"

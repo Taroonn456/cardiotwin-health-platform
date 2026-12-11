@@ -1,0 +1,68 @@
+{
+  "selection_policy": "Compare by mean Cleveland CV AUROC. Choose OOF cutoff maximizing balanced accuracy; ties closest to 0.5.",
+  "features": [
+    "age",
+    "sex",
+    "cp",
+    "trestbps",
+    "chol",
+    "fbs",
+    "restecg",
+    "thalach",
+    "exang",
+    "oldpeak"
+  ],
+  "cleveland_file_sha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+  "model_sha256": "839a70f07f0ee0a906d9542758c80e87e7de1c51f1374ce3de8477f1d4496fd4",
+  "selected_model": "Logistic Regression",
+  "threshold": 0.435,
+  "cleveland_records": 303,
+  "duplicates_in_ten_features": 0,
+  "processed_file_has_patient_ids": false,
+  "candidates": [
+    {
+      "model": "Logistic Regression",
+      "mean_cv_roc_auc": 0.8828588464005129,
+      "cv_std_roc_auc": 0.02668294172141961,
+      "best_parameters": {
+        "model__C": 10
+      }
+    },
+    {
+      "model": "Random Forest",
+      "mean_cv_roc_auc": 0.8700021043771045,
+      "cv_std_roc_auc": 0.03803556461193263,
+      "best_parameters": {
+        "model__max_depth": 3,
+        "model__min_samples_leaf": 2
+      }
+    },
+    {
+      "model": "XGBoost",
+      "mean_cv_roc_auc": 0.8630889750681418,
+      "cv_std_roc_auc": 0.03036546463739321,
+      "best_parameters": {
+        "model__max_depth": 2,
+        "model__reg_lambda": 5
+      }
+    },
+    {
+      "model": "SVM",
+      "mean_cv_roc_auc": 0.878259279300946,
+      "cv_std_roc_auc": 0.02774978167567268,
+      "best_parameters": {
+        "model__C": 0.1,
+        "model__kernel": "linear"
+      }
+    },
+    {
+      "model": "CatBoost",
+      "mean_cv_roc_auc": 0.8685846560846562,
+      "cv_std_roc_auc": 0.030484339957196196,
+      "best_parameters": {
+        "model__depth": 4,
+        "model__l2_leaf_reg": 5
+      }
+    }
+  ]
+}

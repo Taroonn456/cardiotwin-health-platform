@@ -1,0 +1,50 @@
+{
+  "source": "Cleveland development row 0",
+  "method": "Exact interventional Shapley values over all 1,024 subsets",
+  "background": "32 Cleveland training rows selected with seed 42",
+  "units": "raw model score",
+  "base_score": 0.5548032192860333,
+  "model_score": 0.5680753722157413,
+  "contributions": [
+    {
+      "feature": "age",
+      "shap_score_units": 0.04058400321695963
+    },
+    {
+      "feature": "sex",
+      "shap_score_units": 0.05925010291770767
+    },
+    {
+      "feature": "cp",
+      "shap_score_units": -0.2613681774244652
+    },
+    {
+      "feature": "trestbps",
+      "shap_score_units": 0.05408590585038769
+    },
+    {
+      "feature": "chol",
+      "shap_score_units": -0.016660220923798714
+    },
+    {
+      "feature": "fbs",
+      "shap_score_units": 0.0020788456887478185
+    },
+    {
+      "feature": "restecg",
+      "shap_score_units": 0.03688633195724539
+    },
+    {
+      "feature": "thalach",
+      "shap_score_units": -0.0008834983526527836
+    },
+    {
+      "feature": "exang",
+      "shap_score_units": -0.034878983160367305
+    },
+    {
+      "feature": "oldpeak",
+      "shap_score_units": 0.13417784315994385
+    }
+  ]
+}

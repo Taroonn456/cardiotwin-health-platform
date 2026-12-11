@@ -7,21 +7,12 @@ import { clinicalQuery, predictionsQuery } from "@/lib/data";
 import { EmptyState, PageHeader, Panel, SampleBadge } from "@/components/app/PageHeader";
 import { appHead } from "@/components/app/head";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ClinicalValidation, SHAP_EXAMPLE } from "@/components/app/ClinicalValidation";
 
 export const Route = createFileRoute("/_app/insights")({
   head: () => appHead("Clinical Insights", "Clinical parameters and explainable AI visualizations."),
   component: Insights,
 });
-
-const DEMO_SHAP = [
-  { feature: "QTc interval", value: 0.21 },
-  { feature: "Serum potassium", value: -0.12 },
-  { feature: "QT-risk medications", value: 0.15 },
-  { feature: "Age", value: 0.07 },
-  { feature: "Heart rate", value: -0.05 },
-  { feature: "QRS duration", value: 0.04 },
-  { feature: "Magnesium", value: -0.03 },
-];
 
 function ShapChart({ data }: { data: { feature: string; value: number }[] }) {
   return (
@@ -66,11 +57,12 @@ function Insights() {
           )}
         </Panel>
         <Panel>
-          <div className="flex items-center justify-between"><p className="font-semibold">Feature importance (SHAP)</p><SampleBadge label="Demonstration data" /></div>
-          <p className="mt-1 text-xs text-muted-foreground">Illustrates how a SHAP explanation reads: red bars push estimated risk up, cyan bars push it down. Not your data.</p>
-          <ShapChart data={DEMO_SHAP} />
+          <div className="flex items-center justify-between"><p className="font-semibold">Example explanation (SHAP)</p><SampleBadge label="Cleveland example" /></div>
+          <p className="mt-1 text-xs text-muted-foreground">Exact Shapley values for one Cleveland development record across all 10 inputs of the frozen model. Red bars push the score up, cyan bars push it down. Not your data.</p>
+          <ShapChart data={SHAP_EXAMPLE} />
         </Panel>
       </div>
+      <Panel className="mt-4"><ClinicalValidation /></Panel>
       <Panel className="mt-4">
         <div className="flex items-center justify-between"><p className="font-semibold">Clinical parameters</p><span className="text-[10px] uppercase tracking-wider text-muted-foreground">Real data</span></div>
         {clin.isLoading ? <Skeleton className="mt-4 h-16" /> : c ? (
