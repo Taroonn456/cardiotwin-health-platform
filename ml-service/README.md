@@ -160,3 +160,7 @@ Image scores use existing `superclass_probabilities`, `decision_thresholds` and 
 | Exact-match accuracy (all five labels correct) | 58.02% |
 
 These are supplied training-run metrics in `models/cardiotwin_image_cnn_metrics.json`, not a newly reproduced benchmark. The user reported inference on HB(100).jpg; that establishes sample inference only. Accuracy across real scans remains unmeasured. The saved common cutoff is 0.55 for each label, selected using validation fold 9. Image classification is not a diagnosis or calibrated clinical risk estimate.
+
+## Cardiac MRI biomarkers
+
+`POST /mri/biomarkers` `{ed_url, es_url, ed_name, es_name, assume_mm}` returns LV/RV ED/ES volumes, stroke volume, ejection fraction and myocardium volume from paired ACDC-label NIfTI masks (0 bg, 1 RV, 2 myocardium, 3 LV). Tested with synthetic masks only; nnU-Net segmentation of raw scans is a separate milestone.

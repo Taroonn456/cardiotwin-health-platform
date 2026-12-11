@@ -62,6 +62,48 @@ class Req(BaseModel):
     sampling_rate: float | None = None
 
 
+class MriReq(BaseModel):
+    ed_url: str
+    es_url: str
+    ed_name: str = "ed.nii.gz"
+    es_name: str = "es.nii.gz"
+    assume_mm: bool = False
+
+
+def _nifti_suffix(name: str) -> str:
+    n = name.lower()
+    if n.endswith(".nii.gz"): return ".nii.gz"
+    if n.endswith(".nii"): return ".nii"
+    raise HTTPException(422, "MRI masks must be .nii or .nii.gz files")
+
+
+@app.post("/mri/biomarkers")
+async def mri_biomarkers(req: MriReq, authorization: str | None = Header(None)):
+    """Structural biomarkers from paired ED/ES ACDC-style segmentation masks."""
+    if TOKEN and authorization != f"Bearer {TOKEN}":
+        raise HTTPException(401, "unauthorized")
+    import tempfile
+    from pathlib import Path
+    import nibabel as nib
+    from .mri_biomarkers import calculate
+    suffixes = (_nifti_suffix(req.ed_name), _nifti_suffix(req.es_name))
+    async with httpx.AsyncClient(timeout=60) as c:
+        files = [await c.get(req.ed_url), await c.get(req.es_url)]
+    if any(f.status_code != 200 or len(f.content) > 4 * MAX_BYTES for f in files):
+        raise HTTPException(400, "could not fetch mask files")
+    with tempfile.TemporaryDirectory() as d:
+        paths = []
+        for i, (f, suf) in enumerate(zip(files, suffixes)):
+            path = Path(d) / f"{'ed' if i == 0 else 'es'}{suf}"
+            path.write_bytes(f.content); paths.append(path)
+        try:
+            result = await run_in_threadpool(calculate, paths[0], paths[1], assume_mm=req.assume_mm)
+        except (ValueError, OSError, nib.filebasedimages.ImageFileError, EOFError) as error:
+            raise HTTPException(422, str(error).replace(d, "")) from error
+    return {"biomarkers": result, "validated": False,
+            "note": "Computed from the supplied segmentation masks; accuracy depends on the masks."}
+
+
 @app.get("/health")
 def health():
     image_path = os.getenv("IMAGE_MODEL_PATH", "models/cardiotwin_image_cnn.pt")

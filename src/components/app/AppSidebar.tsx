@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, BarChart3, FileText, HeartPulse, LayoutDashboard, Pill, Settings, User } from "lucide-react";
+import { Activity, BarChart3, Box, FileText, HeartPulse, LayoutDashboard, Pill, Settings, User } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { LogoMark } from "@/components/Logo";
 
@@ -7,6 +7,7 @@ export const NAV = [
   { title: "Overview", url: "/dashboard", icon: LayoutDashboard },
   { title: "Digital Twin", url: "/digital-twin", icon: HeartPulse },
   { title: "ECG Analysis", url: "/ecg", icon: Activity },
+  { title: "Heart Structure (MRI)", url: "/mri", icon: Box },
   { title: "Clinical Insights", url: "/insights", icon: BarChart3 },
   { title: "Medication Safety", url: "/medication-safety", icon: Pill },
   { title: "Reports", url: "/reports", icon: FileText },

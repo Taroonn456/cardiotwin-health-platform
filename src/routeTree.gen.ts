@@ -20,6 +20,7 @@ import { Route as AppDigitalTwinRouteImport } from './routes/_app/digital-twin'
 import { Route as AppEcgRouteImport } from './routes/_app/ecg'
 import { Route as AppInsightsRouteImport } from './routes/_app/insights'
 import { Route as AppMedicationSafetyRouteImport } from './routes/_app/medication-safety'
+import { Route as AppMriRouteImport } from './routes/_app/mri'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -80,6 +81,11 @@ const AppMedicationSafetyRoute = AppMedicationSafetyRouteImport.update({
   path: '/medication-safety',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMriRoute = AppMriRouteImport.update({
+  id: '/mri',
+  path: '/mri',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/ecg': typeof AppEcgRoute
   '/insights': typeof AppInsightsRoute
   '/medication-safety': typeof AppMedicationSafetyRoute
+  '/mri': typeof AppMriRoute
   '/profile': typeof AppProfileRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/ecg': typeof AppEcgRoute
   '/insights': typeof AppInsightsRoute
   '/medication-safety': typeof AppMedicationSafetyRoute
+  '/mri': typeof AppMriRoute
   '/profile': typeof AppProfileRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/_app/ecg': typeof AppEcgRoute
   '/_app/insights': typeof AppInsightsRoute
   '/_app/medication-safety': typeof AppMedicationSafetyRoute
+  '/_app/mri': typeof AppMriRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -172,6 +181,7 @@ export interface FileRouteTypes {
     | '/ecg'
     | '/insights'
     | '/medication-safety'
+    | '/mri'
     | '/profile'
     | '/reports'
     | '/settings'
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
     | '/ecg'
     | '/insights'
     | '/medication-safety'
+    | '/mri'
     | '/profile'
     | '/reports'
     | '/settings'
@@ -207,6 +218,7 @@ export interface FileRouteTypes {
     | '/_app/ecg'
     | '/_app/insights'
     | '/_app/medication-safety'
+    | '/_app/mri'
     | '/_app/profile'
     | '/_app/reports'
     | '/_app/settings'
@@ -304,6 +316,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMedicationSafetyRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/mri': {
+      id: '/_app/mri'
+      path: '/mri'
+      fullPath: '/mri'
+      preLoaderRoute: typeof AppMriRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/profile': {
       id: '/_app/profile'
       path: '/profile'
@@ -348,6 +367,7 @@ interface AppRouteChildren {
   AppEcgRoute: typeof AppEcgRoute
   AppInsightsRoute: typeof AppInsightsRoute
   AppMedicationSafetyRoute: typeof AppMedicationSafetyRoute
+  AppMriRoute: typeof AppMriRoute
   AppProfileRoute: typeof AppProfileRoute
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -359,6 +379,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEcgRoute: AppEcgRoute,
   AppInsightsRoute: AppInsightsRoute,
   AppMedicationSafetyRoute: AppMedicationSafetyRoute,
+  AppMriRoute: AppMriRoute,
   AppProfileRoute: AppProfileRoute,
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,

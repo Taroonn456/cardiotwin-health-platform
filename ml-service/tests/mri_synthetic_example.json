@@ -1,0 +1,22 @@
+{
+  "data_type": "synthetic test masks",
+  "biomarkers": {
+    "source": "paired NIfTI segmentation masks",
+    "left_ventricle": {
+      "end_diastolic_volume_ml": 40.0,
+      "end_systolic_volume_ml": 20.0,
+      "stroke_volume_ml": 20.0,
+      "ejection_fraction_percent": 50.0
+    },
+    "right_ventricle": {
+      "end_diastolic_volume_ml": 20.0,
+      "end_systolic_volume_ml": 10.0,
+      "stroke_volume_ml": 10.0,
+      "ejection_fraction_percent": 50.0
+    },
+    "myocardium_volume_ml": {
+      "end_diastole": 20.0,
+      "end_systole": 20.0
+    }
+  }
+}
