@@ -142,4 +142,21 @@ benchmark; external validation is still pending. Research outputs only.
 
 The same authenticated `POST /process` accepts PNG and JPEG report images. CardioTwin's **ECG Analysis → Upload → Analyze** flow reads printed heart rate, PR, QRS, QT and QTc when the labels and units are legible. Send an upright photo or scan under 12 megapixels. Empty or ambiguous fields are omitted.
 
-This uses local English Tesseract OCR. The FastAPI Dockerfile installs the engine and language data. For native development install `tesseract-ocr` and `tesseract-ocr-eng` (Debian/Ubuntu) and the Python requirements. OCR results are returned under `features.image_report` and displayed as printed values. The waveform measurement fields stay null. The service stores no raw OCR transcript and produces no waveform-model probabilities for an image. An image containing only traces needs a separate digitization pipeline.
+This uses local English Tesseract OCR. The FastAPI Dockerfile installs the engine and language data. For native development install `tesseract-ocr` and `tesseract-ocr-eng` (Debian/Ubuntu) and the Python requirements. OCR results are returned under `features.image_report` and displayed as printed values. The waveform measurement fields stay null. The service stores no raw OCR transcript and never passes report pixels to the waveform XGBoost model.
+
+## Lead-aware residual 2D image CNN
+
+PNG/JPEG requests additionally use the operator-supplied `models/cardiotwin_image_cnn.pt` checkpoint, independently of OCR. Original architecture and preprocessing are preserved in `cardiotwin_ecg/image_cnn/`; the serving adapter is `image_inference.py`. It crops twelve ordered short panels plus long lead II into 13 × 44 × 128 pixel tiles. No printed values are required for classification. Only upright, calibrated SE-3-style sequential 3×4 red-grid reports with a long lead II strip are supported; other layouts return an explanation without invented scores.
+
+Install `torch==2.8.0+cpu` from https://download.pytorch.org/whl/cpu plus `requirements-xgboost.txt`. The FastAPI container does this automatically. Override the trusted checkpoint with `IMAGE_MODEL_PATH`; visitor-uploaded model files are never accepted. Loading uses `weights_only=True`, checks format, label order and cutoffs, and loads weights strictly. `/health` includes `image_model_loaded`.
+
+Image scores use existing `superclass_probabilities`, `decision_thresholds` and `superclass_predictions` fields, with `classification_source: ecg_report_pixels`, `validated: false` and `image_domain_validated: false`. Printed measurements remain in `image_report`; HR/interval waveform fields stay null. Unsupported geometry or missing weights do not block OCR. Missing OCR does not block supported-image scoring. Streamlit remains a digital-waveform XGBoost interface.
+
+| Supplied fold 10 metrics (2,158 rendered PTB-XL images) | Value |
+| --- | ---: |
+| Macro AUROC | 89.85% |
+| Individual label accuracy | 86.73% |
+| Macro F1 | 69.47% |
+| Exact-match accuracy (all five labels correct) | 58.02% |
+
+These are supplied training-run metrics in `models/cardiotwin_image_cnn_metrics.json`, not a newly reproduced benchmark. The user reported inference on HB(100).jpg; that establishes sample inference only. Accuracy across real scans remains unmeasured. The saved common cutoff is 0.55 for each label, selected using validation fold 9. Image classification is not a diagnosis or calibrated clinical risk estimate.

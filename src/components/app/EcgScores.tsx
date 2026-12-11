@@ -40,7 +40,7 @@ export function EcgScores({ features }: { features: unknown }) {
   return (
     <div className="mt-3 rounded-lg border border-border bg-background/60 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold">Research classification</p>
+        <p className="text-xs font-semibold">{f["classification_source"] === "ecg_report_pixels" ? "Image-based research classification" : "Waveform research classification"}</p>
         <SampleBadge label="Unvalidated" />
       </div>
 

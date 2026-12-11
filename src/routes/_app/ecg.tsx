@@ -35,7 +35,7 @@ function isReportImage(name: string) {
   return IMAGE_EXT.includes(name.split(".").pop()?.toLowerCase() ?? "");
 }
 const REFERENCE_ONLY_NOTE = "This file type is stored for reference only — upload a CSV or TXT export for signal analysis, or a PNG/JPEG report photo to read its printed measurements.";
-const IMAGE_NOTE = "Photos are read for printed measurements only (heart rate, PR, QRS, QT, QTc). The five research scores need a CSV or TXT waveform export.";
+const IMAGE_NOTE = "Photos can provide printed measurements and five pixel-based research scores for supported upright, calibrated 3×4 reports with a long lead II strip. Image scores are unvalidated on real scans; other layouts may not be supported.";
 
 function ImageReportDetails({ report }: { report: NonNullable<ReturnType<typeof readEcgImageReport>> }) {
   const items = [
@@ -207,6 +207,11 @@ function EcgPage() {
                     </p>
                   )}
                   <EcgScores features={r.features} />
+                  {r.status === "processed" && typeof r.features === "object" && r.features !== null && "image_classification" in r.features && (() => {
+                    const info = r.features["image_classification"];
+                    return info && typeof info === "object" && "note" in info && typeof info["note"] === "string"
+                      ? <p className="mt-2 text-xs text-muted-foreground">Image classification unavailable: {info["note"]}</p> : null;
+                  })()}
                 </div>
                 <Badge variant={r.status === "processed" ? "default" : r.status === "failed" ? "destructive" : "secondary"} className="shrink-0 capitalize">{r.status === "uploaded" ? "Awaiting processing" : r.status}</Badge>
                 <div className="col-span-2 flex shrink-0 gap-1">

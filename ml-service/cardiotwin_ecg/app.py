@@ -64,7 +64,11 @@ class Req(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "backend": BACKEND, "model_loaded": get_model() is not None, "validated": False}
+    image_path = os.getenv("IMAGE_MODEL_PATH", "models/cardiotwin_image_cnn.pt")
+    from .image_inference import load_image_model
+    image_loaded = os.path.isfile(image_path) and load_image_model(image_path) is not None
+    return {"ok": True, "backend": BACKEND, "model_loaded": get_model() is not None,
+            "image_model_loaded": image_loaded, "validated": False}
 
 
 @app.post("/process")
@@ -76,15 +80,20 @@ async def process(req: Req, authorization: str | None = Header(None)):
     if r.status_code != 200 or len(r.content) > MAX_BYTES:
         raise HTTPException(400, "could not fetch file")
     if is_report_image(req.file_name):
+        from .image_inference import score_image
         try:
-            report = await run_in_threadpool(extract_image_report, r.content)
+            image_features = await run_in_threadpool(score_image, r.content)
+            try:
+                report = await run_in_threadpool(extract_image_report, r.content)
+            except (OSError, subprocess.SubprocessError):
+                report = {"source": "printed_ecg_report_ocr", "status": "no_readable_measurements", "measurements": {}}
         except ImageReportError as error:
             raise HTTPException(422, str(error)) from error
         except (OSError, subprocess.SubprocessError) as error:
             raise HTTPException(503, "ECG report image processing is unavailable.") from error
         return {
             "heart_rate": None, "qt_ms": None, "qtc_ms": None, "pr_ms": None, "qrs_ms": None,
-            "features": {"validated": False, "image_report": report},
+            "features": {"validated": False, "image_report": report, **image_features},
         }
     try:
         x = parse_signal(r.content, req.file_name)

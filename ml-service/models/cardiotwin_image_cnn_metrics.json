@@ -1,0 +1,95 @@
+{
+  "source": "PTB-XL v1.0.3 rendered ECG waveform panels",
+  "evaluation_domain": "rendered test panels, no independent scan benchmark",
+  "architecture": "Lead-aware residual 2D CNN",
+  "selected_epoch": 7,
+  "train_records": 17084,
+  "validation_records": 2146,
+  "test_records": 2158,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.5777616480618778,
+      "val_macro_auroc": 0.8627598522775521
+    },
+    {
+      "epoch": 2,
+      "loss": 0.4775221384582015,
+      "val_macro_auroc": 0.8841741570214845
+    },
+    {
+      "epoch": 3,
+      "loss": 0.4464234347799516,
+      "val_macro_auroc": 0.8945146814665174
+    },
+    {
+      "epoch": 4,
+      "loss": 0.4271913592903599,
+      "val_macro_auroc": 0.8976959143861963
+    },
+    {
+      "epoch": 5,
+      "loss": 0.4093518213669217,
+      "val_macro_auroc": 0.9038605158224973
+    },
+    {
+      "epoch": 6,
+      "loss": 0.3945897878877063,
+      "val_macro_auroc": 0.9034281017637514
+    },
+    {
+      "epoch": 7,
+      "loss": 0.381441690245771,
+      "val_macro_auroc": 0.9062290759147775
+    },
+    {
+      "epoch": 8,
+      "loss": 0.37121139370119566,
+      "val_macro_auroc": 0.9057913312955614
+    }
+  ],
+  "test": {
+    "macro_auroc": 0.8985293435688785,
+    "macro_average_precision": 0.7638064965668839,
+    "macro_f1": 0.6946790251215857,
+    "exact_match_accuracy": 0.5801668211306765,
+    "label_accuracy": 0.8672845227062095,
+    "per_class": {
+      "NORM": {
+        "positives": 963,
+        "auroc": 0.9300251567408334,
+        "average_precision": 0.9007390877021139,
+        "f1": 0.8468125594671742,
+        "threshold": 0.55
+      },
+      "MI": {
+        "positives": 550,
+        "auroc": 0.8739631388511986,
+        "average_precision": 0.7450845580286214,
+        "f1": 0.647118301314459,
+        "threshold": 0.55
+      },
+      "STTC": {
+        "positives": 521,
+        "auroc": 0.9280329988966756,
+        "average_precision": 0.7982414488398017,
+        "f1": 0.76,
+        "threshold": 0.55
+      },
+      "CD": {
+        "positives": 496,
+        "auroc": 0.8672460308217849,
+        "average_precision": 0.7628820799054891,
+        "f1": 0.6602409638554216,
+        "threshold": 0.55
+      },
+      "HYP": {
+        "positives": 262,
+        "auroc": 0.8933793925339003,
+        "average_precision": 0.6120853083583935,
+        "f1": 0.5592233009708738,
+        "threshold": 0.55
+      }
+    }
+  }
+}

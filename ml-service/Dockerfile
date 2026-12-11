@@ -13,7 +13,8 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY requirements-xgboost.txt ./
-RUN pip install --no-cache-dir -r requirements-xgboost.txt
+RUN pip install --no-cache-dir torch==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir -r requirements-xgboost.txt
 COPY --chown=appuser:appuser cardiotwin_ecg ./cardiotwin_ecg
 COPY --chown=appuser:appuser models ./models
 
