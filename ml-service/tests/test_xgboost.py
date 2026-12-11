@@ -129,3 +129,13 @@ def test_service_contract_and_auth(monkeypatch, artifact):
     result = client.post("/process", json=payload, headers=headers).json()
     assert "superclass_probabilities" not in result["features"]
     assert result["heart_rate"] is not None
+
+def test_shipped_morphology_model_scores_378_features():
+    from pathlib import Path
+    from cardiotwin_ecg.morphology import feature_vector
+    assert feature_vector(preprocess(waveform())).shape == (378,)
+    model = load_artifact(Path(__file__).parents[1] / "models" / "cardiotwin_morphology.joblib")
+    assert np.allclose(model["thresholds"], [0.43, 0.53, 0.425, 0.57, 0.39])
+    _, features = score_signal(waveform(), 100, model)
+    assert "378" in features["model"] and features["validated"] is False
+    assert all(0 <= v <= 1 for v in features["superclass_probabilities"].values())

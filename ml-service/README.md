@@ -114,3 +114,26 @@ model at `/data/cardiotwin_xgboost.joblib` by default; mount or otherwise supply
 the artifact there and override `MODEL_PATH` if needed. The FastAPI service also
 requires a strong `ECG_SERVICE_TOKEN` before it is exposed publicly. Neither
 container includes a trained model by itself.
+
+## Improved model: beat-shape and rhythm XGBoost (default)
+
+`models/cardiotwin_morphology.joblib` is the operator-supplied retrained model
+from `CardioTwin_ECG_Morphology_Training.zip` (feature version
+`ptbxl_morphology_v1`). It keeps the 156 original features and adds 222
+beat-shape and rhythm features (378 total), scored by `cardiotwin_ecg/morphology.py`,
+which reproduces the training code's probabilities exactly. Early stopping and
+per-label thresholds (NORM 0.43, MI 0.53, STTC 0.425, CD 0.57, HYP 0.39) were
+chosen on validation fold 9. Both containers load it by default; the older
+156-feature artifact format is still accepted. Its metrics are in
+`models/cardiotwin_morphology_metrics.json`.
+
+| Fold 10 test (2,158 ECGs) | Previous XGBoost | Improved XGBoost |
+| --- | ---: | ---: |
+| Exact-match accuracy (all five labels correct) | 54.68% | 61.68% |
+| Label accuracy (individual decisions) | 86.29% | 88.43% |
+| Macro AUROC | 89.43% | 92.37% |
+| Macro F1 | 68.26% | 73.54% |
+| Hypertrophy F1 (lowest of the five) | 58.22% | 61.38% |
+
+Fold 10 was already used for the previous benchmark, so this is a reused
+benchmark; external validation is still pending. Research outputs only.

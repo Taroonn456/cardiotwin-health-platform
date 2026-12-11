@@ -1,0 +1,146 @@
+{
+  "dataset": "PTB-XL 1.0.3 records100",
+  "feature_version": "ptbxl_morphology_v1",
+  "feature_count": 378,
+  "fit_parameters": {
+    "n_estimators": 650,
+    "max_depth": 4,
+    "learning_rate": 0.06,
+    "subsample": 0.85,
+    "colsample_bytree": 0.75,
+    "min_child_weight": 4,
+    "reg_lambda": 6,
+    "objective": "binary:logistic",
+    "tree_method": "hist",
+    "max_bin": 64,
+    "eval_metric": "logloss",
+    "early_stopping_rounds": 45,
+    "random_state": 42
+  },
+  "unmapped_records_excluded": 411,
+  "splits": {
+    "train": {
+      "folds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "records": 17084,
+      "rejected": []
+    },
+    "validation": {
+      "folds": [
+        9
+      ],
+      "records": 2146,
+      "rejected": []
+    },
+    "test": {
+      "folds": [
+        10
+      ],
+      "records": 2158,
+      "rejected": []
+    }
+  },
+  "best_rounds": {
+    "NORM": 285,
+    "MI": 509,
+    "STTC": 220,
+    "CD": 273,
+    "HYP": 161
+  },
+  "validation": {
+    "macro_auroc": 0.927575995123451,
+    "macro_average_precision": 0.8180858612907613,
+    "macro_f1": 0.7358127235145064,
+    "exact_match_accuracy": 0.6169617893755824,
+    "label_accuracy": 0.8848089468779125,
+    "per_class": {
+      "NORM": {
+        "positives": 955,
+        "auroc": 0.9444630540572618,
+        "average_precision": 0.9289569769815743,
+        "f1": 0.8615984405458089,
+        "threshold": 0.4299999999999999
+      },
+      "MI": {
+        "positives": 540,
+        "auroc": 0.9263594852635949,
+        "average_precision": 0.8347476323316423,
+        "f1": 0.7205731832139202,
+        "threshold": 0.5299999999999998
+      },
+      "STTC": {
+        "positives": 528,
+        "auroc": 0.933933353934899,
+        "average_precision": 0.807099894766362,
+        "f1": 0.7644859813084112,
+        "threshold": 0.42500000000000004
+      },
+      "CD": {
+        "positives": 495,
+        "auroc": 0.9192469822391083,
+        "average_precision": 0.8370344481823717,
+        "f1": 0.7268623024830699,
+        "threshold": 0.5699999999999998
+      },
+      "HYP": {
+        "positives": 268,
+        "auroc": 0.9138771001223912,
+        "average_precision": 0.6825903541918569,
+        "f1": 0.605543710021322,
+        "threshold": 0.3899999999999999
+      }
+    }
+  },
+  "test": {
+    "macro_auroc": 0.9237373126248404,
+    "macro_average_precision": 0.816435883762112,
+    "macro_f1": 0.7353767940115594,
+    "exact_match_accuracy": 0.6167747914735866,
+    "label_accuracy": 0.8843373493975903,
+    "per_class": {
+      "NORM": {
+        "positives": 963,
+        "auroc": 0.9391945498073054,
+        "average_precision": 0.914219459678358,
+        "f1": 0.8544333807491702,
+        "threshold": 0.4299999999999999
+      },
+      "MI": {
+        "positives": 550,
+        "auroc": 0.924294436906377,
+        "average_precision": 0.8290180502814095,
+        "f1": 0.7232323232323232,
+        "threshold": 0.5299999999999998
+      },
+      "STTC": {
+        "positives": 521,
+        "auroc": 0.9375783377907951,
+        "average_precision": 0.8333648617040427,
+        "f1": 0.7711538461538462,
+        "threshold": 0.42500000000000004
+      },
+      "CD": {
+        "positives": 496,
+        "auroc": 0.9102167520670781,
+        "average_precision": 0.8278614041434488,
+        "f1": 0.7142857142857143,
+        "threshold": 0.5699999999999998
+      },
+      "HYP": {
+        "positives": 262,
+        "auroc": 0.9074024865526461,
+        "average_precision": 0.6777156430033004,
+        "f1": 0.6137787056367432,
+        "threshold": 0.3899999999999999
+      }
+    }
+  }
+}

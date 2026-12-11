@@ -14,7 +14,7 @@ from cardiotwin_ecg.xgboost_inference import load_artifact, score_signal
 from cardiotwin_ecg.xgboost_pipeline import SignalQualityError, preprocess
 
 MAX_BYTES = 20 * 1024 * 1024
-MODEL_PATH = Path(os.getenv("MODEL_PATH", "artifacts/cardiotwin_xgboost.joblib"))
+MODEL_PATH = Path(os.getenv("MODEL_PATH", "models/cardiotwin_morphology.joblib"))
 
 st.set_page_config(page_title="CardioTwin ECG Research", page_icon="🫀", layout="wide")
 st.title("CardioTwin ECG Research")

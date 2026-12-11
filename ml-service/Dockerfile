@@ -4,7 +4,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     ECG_MODEL_BACKEND=xgboost \
     ECG_DEFAULT_FS=100 \
-    MODEL_PATH=/data/cardiotwin_xgboost.joblib
+    MODEL_PATH=/app/models/cardiotwin_morphology.joblib
 
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends libgomp1 \
@@ -15,6 +15,7 @@ WORKDIR /app
 COPY requirements-xgboost.txt ./
 RUN pip install --no-cache-dir -r requirements-xgboost.txt
 COPY --chown=appuser:appuser cardiotwin_ecg ./cardiotwin_ecg
+COPY --chown=appuser:appuser models ./models
 
 USER appuser
 EXPOSE 8000

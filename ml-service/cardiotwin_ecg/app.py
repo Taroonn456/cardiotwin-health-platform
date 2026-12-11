@@ -24,7 +24,7 @@ _model = None
 
 def get_model():
     global _model
-    path = os.getenv("MODEL_PATH", "artifacts/cardiotwin_xgboost.joblib" if BACKEND == "xgboost" else "artifacts/ecg_resnet.pt")
+    path = os.getenv("MODEL_PATH", "models/cardiotwin_morphology.joblib" if BACKEND == "xgboost" else "artifacts/ecg_resnet.pt")
     if _model is None and os.path.exists(path):
         if BACKEND == "xgboost":
             from .xgboost_inference import load_artifact

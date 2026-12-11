@@ -11,7 +11,7 @@
 - [x] Keep FastAPI for CardioTwin and add Streamlit as an additional demo.
 - [x] Add and verify a Streamlit ECG upload and results interface (real PTB-XL record measured 64 bpm; no browser errors; classification correctly stayed empty without the model).
 - [x] Add portable production containers for the XGBoost FastAPI and Streamlit services.
-- [ ] Obtain the trained `cardiotwin_xgboost.joblib` artifact (the shared notebooks contain code and metrics, not this file).
+- [x] Obtain a trained model: improved 378-feature morphology XGBoost added and served by default (13 tests pass).
 - [ ] Deploy the trained model to Render (blocked: Render account access and trained model artifact).
 - [ ] Connect the deployed service to CardioTwin (blocked: public service URL and shared access token).
 - [ ] Upload and analyze the downloaded real PTB-XL ECG through the signed-in app (blocked: completed deployment and connection).

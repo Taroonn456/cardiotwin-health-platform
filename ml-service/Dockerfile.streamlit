@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    MODEL_PATH=/data/cardiotwin_xgboost.joblib
+    MODEL_PATH=/app/models/cardiotwin_morphology.joblib
 
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends libgomp1 \
@@ -13,6 +13,7 @@ WORKDIR /app
 COPY requirements-xgboost.txt requirements-streamlit.txt ./
 RUN pip install --no-cache-dir -r requirements-streamlit.txt
 COPY --chown=appuser:appuser cardiotwin_ecg ./cardiotwin_ecg
+COPY --chown=appuser:appuser models ./models
 COPY --chown=appuser:appuser streamlit_app.py ./streamlit_app.py
 
 USER appuser
