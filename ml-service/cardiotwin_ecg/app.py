@@ -82,9 +82,10 @@ async def mri_biomarkers(req: MriReq, authorization: str | None = Header(None)):
     """Structural biomarkers from paired ED/ES ACDC-style segmentation masks."""
     if TOKEN and authorization != f"Bearer {TOKEN}":
         raise HTTPException(401, "unauthorized")
-    import tempfile
+    import tempfile, zlib
     from pathlib import Path
     import nibabel as nib
+    from nibabel.spatialimages import HeaderDataError
     from .mri_biomarkers import calculate
     suffixes = (_nifti_suffix(req.ed_name), _nifti_suffix(req.es_name))
     async with httpx.AsyncClient(timeout=60) as c:
@@ -98,7 +99,7 @@ async def mri_biomarkers(req: MriReq, authorization: str | None = Header(None)):
             path.write_bytes(f.content); paths.append(path)
         try:
             result = await run_in_threadpool(calculate, paths[0], paths[1], assume_mm=req.assume_mm)
-        except (ValueError, OSError, nib.filebasedimages.ImageFileError, EOFError) as error:
+        except (ValueError, OSError, nib.filebasedimages.ImageFileError, EOFError, zlib.error, HeaderDataError) as error:
             raise HTTPException(422, str(error).replace(d, "")) from error
     return {"biomarkers": result, "validated": False,
             "note": "Computed from the supplied segmentation masks; accuracy depends on the masks."}

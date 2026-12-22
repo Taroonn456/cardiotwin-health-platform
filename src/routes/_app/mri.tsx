@@ -6,6 +6,7 @@ import { AlertTriangle, Box, Loader2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { requestMriBiomarkers, mriResultSchema, type MriResult } from "@/lib/mri.functions";
+import { mriResultCaution } from "@/lib/mri";
 import { EmptyState, PageHeader, Panel, SampleBadge } from "@/components/app/PageHeader";
 import { appHead } from "@/components/app/head";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,8 @@ export const Route = createFileRoute("/_app/mri")({
 });
 
 const isNifti = (f: File) => /\.nii(\.gz)?$/i.test(f.name);
+/** A failure whose wording is safe to show; anything else gets a generic message. */
+class MriProblem extends Error {}
 
 function ChamberCard({ title, c }: { title: string; c: MriResult["left_ventricle"] }) {
   const rows: [string, number, string][] = [
@@ -40,9 +43,11 @@ function ChamberCard({ title, c }: { title: string; c: MriResult["left_ventricle
 }
 
 function Results({ r }: { r: MriResult }) {
+  const caution = mriResultCaution(r);
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2"><h2 className="text-lg font-semibold">Structural measurements</h2><SampleBadge label="Unvalidated" /></div>
+      {caution && <p role="note" className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm"><AlertTriangle className="h-4 w-4 shrink-0 text-warning" />{caution}</p>}
       <div className="grid gap-4 md:grid-cols-3">
         <ChamberCard title="Left ventricle" c={r.left_ventricle} />
         <ChamberCard title="Right ventricle" c={r.right_ventricle} />
@@ -88,15 +93,15 @@ function Mri() {
       try {
         for (const [i, f] of [ed, es].entries()) {
           const up = await supabase.storage.from("ecg-files").upload(paths[i]!, f, { contentType: "application/octet-stream" });
-          if (up.error) throw new Error("Upload failed. Please try again.");
+          if (up.error) throw new MriProblem("Upload failed. Please try again.");
         }
         const out = await run({ data: { edPath: paths[0]!, esPath: paths[1]!, edName: ed.name, esName: es.name, assumeMm } });
-        if (!out.ok) throw new Error(out.error);
+        if (!out.ok) throw new MriProblem(out.error);
         return out;
       } catch (e) {
         // Masks that produced no result are not kept in storage.
         await supabase.storage.from("ecg-files").remove(paths);
-        throw e instanceof Error && e.message ? e : new Error("The calculation couldn't be completed. Please try again.");
+        throw e instanceof MriProblem ? e : new Error("The calculation couldn't be completed and nothing was saved. Check your connection and try again.");
       }
     },
     onMutate: () => setErr(null),

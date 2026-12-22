@@ -29,3 +29,8 @@
 - [ ] Clinical Insights "Clinical parameters" and the risk-score panel have no way to enter or produce data yet (no clinical-data form, no per-user clinical model service).
 - [ ] Medication Safety does not check a person's own medicines against their ECG; it is a lookup list only.
 - [ ] Digital Twin heart and ECG are simulated and not driven by uploaded data.
+
+## MRI mask workflow check (synthetic masks only)
+- Done: 27 synthetic mask pairs run through the real upload path (anisotropic, oblique, metre and unit-less grids; mismatched grids; bad labels; empty masks; damaged files); all volumes and EF matched the expected values, all bad inputs were refused, no refused upload stayed in storage.
+- Done: refusals are reworded in the app (`src/lib/mri.ts`), identical ED/ES masks carry a caution, unexpected client failures show a plain message.
+- Waiting on the analysis service rebuilding from the repository: a damaged compressed mask that breaks decompression is refused as a bad file (422) instead of a server error. Until then such a file shows the "service didn't respond" message.

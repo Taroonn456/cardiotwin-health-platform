@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { callAnalysisService } from "@/lib/analysis-service.server";
+import { explainMriRefusal } from "@/lib/mri";
 
 const chamber = z.object({
   end_diastolic_volume_ml: z.number(),
@@ -34,7 +35,7 @@ export const requestMriBiomarkers = createServerFn({ method: "POST" })
     const [ed, es] = await Promise.all([data.edPath, data.esPath].map((p) => supabase.storage.from("ecg-files").createSignedUrl(p, 600)));
     if (!ed?.data || !es?.data) return { ok: false as const, error: "Couldn't access the uploaded files." };
     const outcome = await callAnalysisService("/mri/biomarkers", { ed_url: ed.data.signedUrl, es_url: es.data.signedUrl, ed_name: data.edName, es_name: data.esName, assume_mm: data.assumeMm });
-    if (outcome.kind === "rejected") return { ok: false as const, error: outcome.detail ?? "These masks couldn't be used." };
+    if (outcome.kind === "rejected") return { ok: false as const, error: explainMriRefusal(outcome.detail, { edName: data.edName, esName: data.esName }) };
     if (outcome.kind === "missing") return { ok: false as const, error: "The analysis service hasn't been updated with MRI support yet." };
     if (outcome.kind !== "ok") return { ok: false as const, error: "The analysis service didn't respond. It may be starting up, which can take about a minute. No calculation was run; try again shortly." };
     const parsed = mriResultSchema.safeParse((outcome.body as { biomarkers?: unknown }).biomarkers);
