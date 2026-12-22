@@ -2,11 +2,11 @@ import {
   MONITOR_CYCLE_WIDTH,
   MONITOR_CURSOR_X,
   MONITOR_FIRST_CYCLE,
+  MONITOR_WIDTH,
   monitorTranslation,
   wrapCardiacPhase,
 } from "@/lib/ecg-monitor";
 
-const WIDTH = 1000;
 const CYCLE_COUNT = 6;
 
 export function EcgMonitorTrace({ points, phase, height = 160, label }: { points: number[]; phase: number; height?: number; label: string }) {
@@ -27,7 +27,7 @@ export function EcgMonitorTrace({ points, phase, height = 160, label }: { points
 
   return (
     <svg
-      viewBox={`0 0 ${WIDTH} ${height}`}
+      viewBox={`0 0 ${MONITOR_WIDTH} ${height}`}
       preserveAspectRatio="none"
       className="h-full w-full"
       role="img"
@@ -39,10 +39,10 @@ export function EcgMonitorTrace({ points, phase, height = 160, label }: { points
           <path d="M40 0H0V40" fill="none" stroke="var(--border)" strokeWidth="1" />
         </pattern>
         <clipPath id="ecg-monitor-clip">
-          <rect width={WIDTH} height={height} />
+          <rect width={MONITOR_WIDTH} height={height} />
         </clipPath>
       </defs>
-      <rect width={WIDTH} height={height} fill="url(#ecg-monitor-grid)" />
+      <rect width={MONITOR_WIDTH} height={height} fill="url(#ecg-monitor-grid)" />
       <g clipPath="url(#ecg-monitor-clip)">
         <g data-testid="scrolling-ecg-waveform" transform={`translate(${monitorTranslation(wrappedPhase)} 0)`}>
           <path d={d} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />

@@ -3,7 +3,9 @@ import {
   MONITOR_CURSOR_X,
   MONITOR_CYCLE_WIDTH,
   MONITOR_FIRST_CYCLE,
+  MONITOR_WIDTH,
   cardiacPhaseAt,
+  formatMonitorTimeAtX,
   monitorTranslation,
   wrapCardiacPhase,
 } from "@/lib/ecg-monitor";
@@ -33,5 +35,15 @@ describe("Digital Twin scrolling ECG", () => {
     const beforeWrap = monitorTranslation(0.999999);
     const afterWrap = monitorTranslation(0);
     expect(beforeWrap - afterWrap).toBeCloseTo(-MONITOR_CYCLE_WIDTH, 2);
+  });
+
+  it.each([
+    { bpm: 60, left: "-1440 ms", right: "+560 ms" },
+    { bpm: 72, left: "-1200 ms", right: "+467 ms" },
+    { bpm: 120, left: "-720 ms", right: "+280 ms" },
+  ])("labels the two-cycle window relative to the cursor at $bpm bpm", ({ bpm, left, right }) => {
+    expect(formatMonitorTimeAtX(0, bpm)).toBe(left);
+    expect(formatMonitorTimeAtX(MONITOR_CURSOR_X, bpm)).toBe("0 ms");
+    expect(formatMonitorTimeAtX(MONITOR_WIDTH, bpm)).toBe(right);
   });
 });

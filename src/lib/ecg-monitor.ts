@@ -1,3 +1,4 @@
+export const MONITOR_WIDTH = 1000;
 export const MONITOR_CURSOR_X = 720;
 export const MONITOR_CYCLE_WIDTH = 500;
 export const MONITOR_FIRST_CYCLE = 2;
@@ -15,4 +16,11 @@ export function cardiacPhaseAt(elapsedMs: number, bpm: number) {
 /** Translate the repeated trace left while the sampling cursor stays fixed. */
 export function monitorTranslation(phase: number) {
   return MONITOR_CURSOR_X - (MONITOR_FIRST_CYCLE + wrapCardiacPhase(phase)) * MONITOR_CYCLE_WIDTH;
+}
+
+/** Time at a chart position, relative to the fixed cursor, in milliseconds. */
+export function formatMonitorTimeAtX(x: number, bpm: number) {
+  const rr = 60000 / bpm;
+  const milliseconds = Math.round(((x - MONITOR_CURSOR_X) / MONITOR_CYCLE_WIDTH) * rr);
+  return `${milliseconds > 0 ? "+" : ""}${milliseconds} ms`;
 }

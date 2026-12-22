@@ -10,7 +10,7 @@ import { appHead } from "@/components/app/head";
 import { useAuth } from "@/hooks/use-auth";
 import { ecgQuery, profileQuery } from "@/lib/data";
 import { qtcBazett, simulateBeat } from "@/lib/ecg";
-import { cardiacPhaseAt } from "@/lib/ecg-monitor";
+import { MONITOR_CURSOR_X, MONITOR_WIDTH, cardiacPhaseAt, formatMonitorTimeAtX } from "@/lib/ecg-monitor";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 
@@ -71,7 +71,12 @@ function Twin() {
             <div className="flex items-center justify-between"><p className="font-semibold">Synchronized ECG</p><span className="rounded-md border border-border px-2 py-1 text-xs">QTc {qtc} ms</span></div>
             <div className="mt-1 flex items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Lead II · scrolling monitor</p><SampleBadge label="Simulated ECG" /></div>
             <div className="mt-3 h-44"><EcgMonitorTrace points={beat.map((b) => b.v)} phase={cursor} label="Simulated scrolling lead II ECG" /></div>
-            <div className="mt-1 flex justify-between text-[10px] text-muted-foreground"><span>0 ms</span><span>RR {Math.round(60000 / p.bpm)} ms</span><span>1 cardiac cycle</span></div>
+            <div className="mt-1 grid grid-cols-3 text-[10px] text-muted-foreground">
+              <span>{formatMonitorTimeAtX(0, p.bpm)}</span>
+              <span className="text-center">Cursor · {formatMonitorTimeAtX(MONITOR_CURSOR_X, p.bpm)}</span>
+              <span className="text-right">{formatMonitorTimeAtX(MONITOR_WIDTH, p.bpm)}</span>
+            </div>
+            <div className="mt-1 flex justify-between text-[10px] text-muted-foreground"><span>2 cardiac cycles shown</span><span>RR {Math.round(60000 / p.bpm)} ms</span></div>
           </Panel>
           <Panel>
             <div className="flex items-center justify-between"><p className="font-semibold">Patient parameters</p><SampleBadge label="Simulated" /></div>
