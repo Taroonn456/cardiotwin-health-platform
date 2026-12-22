@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ecgQuery } from "@/lib/data";
 import { ECG_ALLOWED_EXT, validateEcgFile } from "@/lib/validation";
-import { parseEcgText, readEcgImageReport } from "@/lib/ecg";
+import { ecgFailureReason, parseEcgText, readEcgImageReport } from "@/lib/ecg";
 import { requestEcgProcessing } from "@/lib/ecg.functions";
 import { EcgTrace } from "@/components/app/EcgTrace";
 import { EcgScores } from "@/components/app/EcgScores";
@@ -98,7 +98,11 @@ function EcgPage() {
       const up = await supabase.storage.from("ecg-files").upload(path, file, { contentType: file.type || "application/octet-stream" });
       if (up.error) throw up.error;
       const { error } = await supabase.from("ecg_records").insert({ user_id: uid, file_path: path, file_name: file.name, file_size: file.size, mime_type: file.type || null });
-      if (error) throw error;
+      if (error) {
+        // Don't leave a stored file that no record points to.
+        await supabase.storage.from("ecg-files").remove([path]);
+        throw error;
+      }
       await supabase.from("assessment_history").insert({ user_id: uid, kind: "ecg_upload", summary: `ECG uploaded: ${file.name}` });
     },
     onSuccess: () => {
@@ -199,7 +203,7 @@ function EcgPage() {
                   )}
                   {r.status === "failed" && (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {isNumericExport(r.file_name)
+                      {ecgFailureReason(r.features) ? `Not analysed: ${ecgFailureReason(r.features)}` : isNumericExport(r.file_name)
                         ? "The processing service couldn't read this file. Check that it's a 12-lead, 100 Hz export."
                         : isReportImage(r.file_name)
                           ? "The image couldn't be read. Upload an upright, sharp PNG or JPEG under 12 megapixels."
@@ -216,7 +220,7 @@ function EcgPage() {
                 <Badge variant={r.status === "processed" ? "default" : r.status === "failed" ? "destructive" : "secondary"} className="shrink-0 capitalize">{r.status === "uploaded" ? "Awaiting processing" : r.status}</Badge>
                 <div className="col-span-2 flex shrink-0 gap-1">
                   <Button size="sm" variant="ghost" onClick={() => void view(r.file_path)}>View</Button>
-                  <Button size="sm" variant="outline" disabled={run.isPending || r.status === "processing"} onClick={() => run.mutate(r.id)}>{run.isPending && run.variables === r.id ? <Loader2 className="animate-spin" /> : <Play />} Analyze</Button>
+                  <Button size="sm" variant="outline" disabled={run.isPending} onClick={() => run.mutate(r.id)}>{run.isPending && run.variables === r.id ? <Loader2 className="animate-spin" /> : <Play />} Analyze</Button>
                   <Button size="icon" variant="ghost" aria-label={`Delete ${r.file_name}`} onClick={() => remove.mutate(r)}><Trash2 /></Button>
                 </div>
               </div>

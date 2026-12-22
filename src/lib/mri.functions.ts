@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { callAnalysisService } from "@/lib/analysis-service.server";
 
 const chamber = z.object({
   end_diastolic_volume_ml: z.number(),
@@ -27,30 +28,23 @@ export const requestMriBiomarkers = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    if (!data.edPath.startsWith(`${userId}/`) || !data.esPath.startsWith(`${userId}/`)) return { ok: false as const, error: "Files not found." };
-    const serviceUrl = process.env["ECG_SERVICE_URL"];
-    if (!serviceUrl) return { ok: false as const, error: "The analysis service isn't connected yet, so no calculation was run." };
+    const own = `${userId}/mri/`;
+    if (!data.edPath.startsWith(own) || !data.esPath.startsWith(own)) return { ok: false as const, error: "Files not found." };
+    if (!process.env["ECG_SERVICE_URL"]) return { ok: false as const, error: "The analysis service isn't connected yet, so no calculation was run." };
     const [ed, es] = await Promise.all([data.edPath, data.esPath].map((p) => supabase.storage.from("ecg-files").createSignedUrl(p, 600)));
     if (!ed?.data || !es?.data) return { ok: false as const, error: "Couldn't access the uploaded files." };
-    try {
-      const res = await fetch(`${serviceUrl.replace(/\/$/, "")}/mri/biomarkers`, {
-        method: "POST",
-        headers: { "content-type": "application/json", ...(process.env["ECG_SERVICE_TOKEN"] ? { authorization: `Bearer ${process.env["ECG_SERVICE_TOKEN"]}` } : {}) },
-        body: JSON.stringify({ ed_url: ed.data.signedUrl, es_url: es.data.signedUrl, ed_name: data.edName, es_name: data.esName, assume_mm: data.assumeMm }),
-      });
-      const body = (await res.json().catch(() => null)) as { detail?: unknown; biomarkers?: unknown } | null;
-      if (res.status === 422) return { ok: false as const, error: typeof body?.detail === "string" ? body.detail : "These masks couldn't be used." };
-      if (res.status === 404) return { ok: false as const, error: "The analysis service hasn't been updated with MRI support yet." };
-      if (!res.ok) throw new Error(String(res.status));
-      const result = mriResultSchema.parse(body?.biomarkers);
-      await supabase.from("assessment_history").insert({
-        user_id: userId, kind: "mri_biomarkers",
-        summary: `MRI masks analysed: LV EF ${result.left_ventricle.ejection_fraction_percent.toFixed(1)}%`,
-        data: { ...result, ed_file: data.edName, es_file: data.esName, validated: false } as never,
-      });
-      return { ok: true as const, result };
-    } catch (e) {
-      console.error("MRI service error", e);
-      return { ok: false as const, error: "The analysis service returned an error." };
-    }
+    const outcome = await callAnalysisService("/mri/biomarkers", { ed_url: ed.data.signedUrl, es_url: es.data.signedUrl, ed_name: data.edName, es_name: data.esName, assume_mm: data.assumeMm });
+    if (outcome.kind === "rejected") return { ok: false as const, error: outcome.detail ?? "These masks couldn't be used." };
+    if (outcome.kind === "missing") return { ok: false as const, error: "The analysis service hasn't been updated with MRI support yet." };
+    if (outcome.kind !== "ok") return { ok: false as const, error: "The analysis service didn't respond. It may be starting up, which can take about a minute. No calculation was run; try again shortly." };
+    const parsed = mriResultSchema.safeParse((outcome.body as { biomarkers?: unknown }).biomarkers);
+    if (!parsed.success) return { ok: false as const, error: "The analysis service sent a result that couldn't be read. No values are shown." };
+    const result = parsed.data;
+    const stored = await supabase.from("assessment_history").insert({
+      user_id: userId, kind: "mri_biomarkers",
+      summary: `MRI masks analysed: LV EF ${result.left_ventricle.ejection_fraction_percent.toFixed(1)}%`,
+      data: { ...result, ed_file: data.edName, es_file: data.esName, validated: false } as never,
+    });
+    if (stored.error) console.error("MRI result not saved", stored.error.code);
+    return { ok: true as const, result, saved: !stored.error };
   });

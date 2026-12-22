@@ -52,3 +52,30 @@ export function readEcgImageReport(features: unknown) {
   const result = imageFeatures.safeParse(features);
   return result.success ? result.data.image_report : null;
 }
+
+/** Why the analysis service refused a file, as stored with a failed record. */
+export function ecgFailureReason(features: unknown): string | null {
+  if (!features || typeof features !== "object" || Array.isArray(features)) return null;
+  const reason = (features as Record<string, unknown>)["analysis_error"];
+  return typeof reason === "string" && reason.trim() ? reason.trim() : null;
+}
+
+export const ECG_SCORE_LABELS = [
+  { key: "NORM", name: "Normal pattern" },
+  { key: "MI", name: "Heart-scar pattern" },
+  { key: "STTC", name: "ST / T change" },
+  { key: "CD", name: "Conduction delay" },
+  { key: "HYP", name: "Hypertrophy" },
+] as const;
+
+/** Research scores exactly as the service returned them; an empty list when there are none. */
+export function readEcgScores(features: unknown): { source: "image" | "waveform"; scores: { name: string; percent: number }[] } {
+  const f = features && typeof features === "object" && !Array.isArray(features) ? (features as Record<string, unknown>) : {};
+  const raw = f["superclass_probabilities"];
+  const probs = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const scores = ECG_SCORE_LABELS.flatMap((l) => {
+    const v = probs[l.key];
+    return typeof v === "number" && Number.isFinite(v) ? [{ name: l.name, percent: Math.round(v * 100) }] : [];
+  });
+  return { source: f["classification_source"] === "ecg_report_pixels" ? "image" : "waveform", scores };
+}

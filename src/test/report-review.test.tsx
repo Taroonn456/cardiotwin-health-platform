@@ -8,6 +8,17 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 function openReview() { render(<ChatReportReview token={token} disabled={false} />); fireEvent.click(screen.getByText("Review an ECG or MRI report")); }
 function submit(text = SYNTHETIC_REPORT) { fireEvent.change(screen.getByLabelText("De-identified report text"), { target: { value: text } }); fireEvent.click(screen.getByRole("button", { name: "Extract mentions" })); }
 describe("Cardi report review", () => {
+  it("says up front when extraction is not connected and sends nothing", () => {
+    const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
+    render(<ChatReportReview token={token} disabled={false} available={false} />);
+    fireEvent.click(screen.getByText("Review an ECG or MRI report"));
+    expect(screen.getByRole("status")).toHaveTextContent("isn't connected yet");
+    fireEvent.change(screen.getByLabelText("De-identified report text"), { target: { value: SYNTHETIC_REPORT } });
+    expect(screen.getByRole("button", { name: "Extract mentions" })).toBeDisabled();
+    fireEvent.submit(screen.getByRole("button", { name: "Extract mentions" }).closest("form")!);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("De-identified report text")).toHaveValue(SYNTHETIC_REPORT);
+  });
   it("shows four categories and preserves negative and historical source sentences without automatically explaining", async () => {
     const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => REPORT_FIXTURE }); vi.stubGlobal("fetch", fetcher);
     openReview(); submit();

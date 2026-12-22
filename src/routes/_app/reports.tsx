@@ -9,6 +9,7 @@ import { EmptyState, PageHeader, Panel } from "@/components/app/PageHeader";
 import { appHead } from "@/components/app/head";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { buildReportLines, ecgReportDetail, ecgStatusLabel } from "@/lib/report-export";
 
 export const Route = createFileRoute("/_app/reports")({
   head: () => appHead("Reports", "Assessment history and downloadable reports."),
@@ -38,19 +39,15 @@ function Reports() {
           y += gap;
         }
       };
-      line("CardioTwin — Cardiac Assessment Report", 18, 10);
-      line(`Generated ${new Date().toLocaleString()}`, 9);
-      line("Research prototype. Not a medical diagnosis. Review with a qualified clinician.", 9, 10);
       const p = profile.data;
-      line("Patient", 13, 7);
-      line(p ? `${p.full_name} · Age ${p.age} · ${p.location} · ${p.email}` : `Account: ${user?.email ?? ""}`, 10, 10);
-      line("ECG records", 13, 7);
-      if (!ecg.data?.length) line("None", 10);
-      ecg.data?.forEach((r) => line(`${new Date(r.created_at).toLocaleDateString()}  ${r.file_name}  [${r.status}]${r.status === "processed" ? `  HR ${r.heart_rate ?? "-"}  QTc ${r.qtc_ms ?? "-"} ms` : ""}`));
-      y += 4;
-      line("Assessment history", 13, 7);
-      if (!history.data?.length) line("None", 10);
-      history.data?.forEach((h) => line(`${new Date(h.created_at).toLocaleString()}  ${h.summary}`));
+      const lines = buildReportLines({
+        patient: p ? `${p.full_name} · Age ${p.age} · ${p.location} · ${p.email}` : `Account: ${user?.email ?? ""}`,
+        generatedAt: new Date().toLocaleString(),
+        ecg: ecg.data ?? [],
+        history: history.data ?? [],
+        formatDate: (iso) => new Date(iso).toLocaleString(),
+      });
+      for (const l of lines) line(l.text, l.size, l.gap);
       doc.save(`cardiotwin-report-${new Date().toISOString().slice(0, 10)}.pdf`);
       toast.success("Report downloaded");
     } catch {
@@ -61,15 +58,18 @@ function Reports() {
   }
 
   const loading = history.isLoading || ecg.isLoading;
+  const failed = history.isError || ecg.isError;
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader
         eyebrow="Records"
         title="Reports"
         description="Your assessment history and ECG reports, built only from data you've stored."
-        actions={hasData ? <Button onClick={exportPdf} disabled={busy} className="bg-brand">{busy ? <Loader2 className="animate-spin" /> : <Download />} Export PDF</Button> : undefined}
+        actions={hasData && !failed ? <Button onClick={exportPdf} disabled={busy || profile.isLoading} className="bg-brand">{busy ? <Loader2 className="animate-spin" /> : <Download />} Export PDF</Button> : undefined}
       />
-      {loading ? <Skeleton className="h-40" /> : !hasData ? (
+      {loading ? <Skeleton className="h-40" /> : failed ? (
+        <p role="alert" className="text-sm text-destructive">Your records couldn't be loaded, so no report can be shown or exported. Refresh to try again.</p>
+      ) : !hasData ? (
         <EmptyState icon={<FileText className="h-8 w-8" />} title="No reports yet" text="Reports become available after you upload an ECG or complete an assessment." />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -89,9 +89,12 @@ function Reports() {
             <p className="font-semibold">ECG reports</p>
             <ul className="mt-4 divide-y divide-border">
               {ecg.data?.map((r) => (
-                <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 py-3 text-sm">
-                  <span className="truncate">{r.file_name}</span>
-                  <span className="text-xs capitalize text-muted-foreground">{r.status}</span>
+                <li key={r.id} className="py-3 text-sm">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                    <span className="truncate">{r.file_name}</span>
+                    <span className="text-xs text-muted-foreground">{ecgStatusLabel(r.status)}</span>
+                  </div>
+                  {ecgReportDetail(r).map((d) => <p key={d} className="mt-1 text-xs text-muted-foreground">{d}</p>)}
                 </li>
               ))}
             </ul>

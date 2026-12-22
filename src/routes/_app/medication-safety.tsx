@@ -43,7 +43,7 @@ function Meds() {
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a medicine or drug class…" className="h-11 pl-9" aria-label="Search medications" />
       </div>
       {meds.isLoading ? <Skeleton className="h-40" /> : meds.isError ? <p className="text-destructive">Couldn't load medication data.</p> : list.length === 0 ? (
-        <EmptyState icon={<Pill className="h-8 w-8" />} title="No matches" text={`No medicines match “${q}” in this reference set.`} />
+        <EmptyState icon={<Pill className="h-8 w-8" />} title="No matches" text={`No medicines match “${q}” in this small reference set. A medicine missing from this list may still affect the QT interval.`} />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {list.map((m) => (
@@ -61,7 +61,7 @@ function Meds() {
           ))}
         </div>
       )}
-      <p className="mt-6 text-xs text-muted-foreground">Categories summarise public references (CredibleMeds, FDA). A live authoritative drug-data integration can replace this reference set.</p>
+      <p className="mt-6 text-xs text-muted-foreground">This is a fixed reference set of {meds.data?.length ?? 0} medicines, not a complete drug database, and it does not check your own medicines or ECG. Categories summarise public references (CredibleMeds, FDA) as of the date shown on each entry. A medicine that is not listed here may still affect the QT interval.</p>
     </div>
   );
 }

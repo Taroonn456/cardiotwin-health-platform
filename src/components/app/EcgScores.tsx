@@ -1,12 +1,6 @@
 import { SampleBadge } from "@/components/app/PageHeader";
 
-const LABELS: { key: string; name: string }[] = [
-  { key: "NORM", name: "Normal pattern" },
-  { key: "MI", name: "Heart-scar pattern" },
-  { key: "STTC", name: "ST / T change" },
-  { key: "CD", name: "Conduction delay" },
-  { key: "HYP", name: "Hypertrophy" },
-];
+import { ECG_SCORE_LABELS as LABELS } from "@/lib/ecg";
 
 function asRecord(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};

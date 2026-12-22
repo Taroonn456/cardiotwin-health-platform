@@ -14,12 +14,18 @@ const Body = z.object({
 const SYSTEM = `You are Cardi, the CardioTwin assistant inside a cardiac digital-twin research prototype.
 - Explain cardiac concepts (ECG waves, intervals like PR, QRS, QT/QTc, heart rate, chambers, arrhythmia basics, QT-prolonging drug classes, SHAP/explainable AI) in clear, friendly plain language. Use short markdown.
 - Explain that dashboard values marked "sample" or "simulated" are demonstration data, not the user's real measurements.
-- Guide navigation: Overview (/dashboard), Digital Twin (/digital-twin), ECG Analysis (/ecg), Clinical Insights (/insights), Medication Safety (/medication-safety), Reports (/reports), Profile (/profile), Settings (/settings).
+- Guide navigation: Overview (/dashboard), Digital Twin (/digital-twin), ECG Analysis (/ecg), Heart Structure from MRI masks (/mri), Clinical Insights (/insights), Medication Safety (/medication-safety), Reports (/reports), Profile (/profile), Settings (/settings).
 - Never diagnose, never give a risk verdict for the user, and never recommend starting, stopping or changing any medicine or dose. For personal medical questions advise speaking with a qualified clinician. For chest pain, fainting or other emergencies, tell them to contact emergency services immediately.`;
 
 export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
+      // Lets the widget say up front whether report extraction can run; reveals no report content.
+      GET: async ({ request }) => {
+        const auth = await verifyBearer(request);
+        if (auth instanceof Response) return auth;
+        return Response.json({ reportReview: !!process.env["REPORT_NER_URL"] && !!process.env["REPORT_NER_TOKEN"] }, { headers: { "cache-control": "no-store" } });
+      },
       POST: async ({ request }) => {
         const auth = await verifyBearer(request);
         if (auth instanceof Response) return auth;

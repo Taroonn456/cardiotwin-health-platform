@@ -7,8 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ChatReportReview } from "@/components/app/ChatReportReview";
-
-type Msg = { role: "user" | "assistant"; content: string };
+import { chatRequestMessages, type ChatMsg as Msg } from "@/lib/chat-history";
 
 async function token() {
   const { data } = await supabase.auth.getSession();
@@ -24,6 +23,8 @@ export function ChatWidget() {
   const [transcribing, setTranscribing] = useState(false);
   const [levels, setLevels] = useState<number[]>(Array(24).fill(0.1));
   const [seconds, setSeconds] = useState(0);
+  const [reportAvailable, setReportAvailable] = useState<boolean | null>(null);
+  const statusChecked = useRef(false);
   const recRef = useRef<{ mr: MediaRecorder; stream: MediaStream; ctx: AudioContext; raf: number; timer: number } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const page = useRouterState({ select: (s) => s.location.pathname });
@@ -32,6 +33,18 @@ export function ChatWidget() {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [msgs]);
   useEffect(() => () => stopTracks(), []);
+  // Ask once whether report extraction is connected, so the panel can say so before anything is typed.
+  useEffect(() => {
+    if (!open || statusChecked.current) return;
+    statusChecked.current = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/chat", { headers: { authorization: `Bearer ${await token()}` } });
+        const body: unknown = res.ok ? await res.json() : null;
+        if (body && typeof body === "object" && "reportReview" in body && typeof body.reportReview === "boolean") setReportAvailable(body.reportReview);
+      } catch { /* unknown: the panel reports the state when extraction is tried */ }
+    })();
+  }, [open]);
 
   function stopTracks() {
     const r = recRef.current;
@@ -53,8 +66,9 @@ export function ChatWidget() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${await token()}` },
-        body: JSON.stringify({ messages: next, page }),
+        body: JSON.stringify({ messages: chatRequestMessages(next), page }),
       });
+      if (res.status === 401) { setMsgs([...next, { role: "assistant", content: "_Your sign-in has expired. Please sign in again to keep chatting._", failed: true }]); return; }
       if (!res.ok || !res.body) throw new Error(String(res.status));
       const reader = res.body.getReader();
       const dec = new TextDecoder();
@@ -65,8 +79,9 @@ export function ChatWidget() {
         acc += dec.decode(value, { stream: true });
         setMsgs([...next, { role: "assistant", content: acc }]);
       }
+      if (!acc.trim()) setMsgs([...next, { role: "assistant", content: "_Cardi returned no reply. Please try again._", failed: true }]);
     } catch {
-      setMsgs([...next, { role: "assistant", content: "_Sorry — I couldn't reach the assistant. Please try again._" }]);
+      setMsgs([...next, { role: "assistant", content: "_Sorry — I couldn't reach the assistant. Please try again._", failed: true }]);
     } finally {
       setBusy(false);
     }
@@ -154,7 +169,7 @@ export function ChatWidget() {
             <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close assistant"><X /></Button>
           </header>
           <div className="flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
-            <ChatReportReview token={token} disabled={busy || recording || transcribing} />
+            <ChatReportReview token={token} disabled={busy || recording || transcribing} available={reportAvailable} />
             {msgs.length === 0 && (
               <div className="space-y-3 text-sm text-muted-foreground">
                 <p>Hi! I can explain ECG terms, what the simulated twin parameters mean, or help you find your way around. Type or tap the mic to speak.</p>

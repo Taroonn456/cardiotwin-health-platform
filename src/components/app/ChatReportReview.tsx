@@ -5,7 +5,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { REPORT_CATEGORIES, REPORT_TEXT_LIMIT, reportFileError, reportResult, type ReportResult } from "@/lib/report-ner";
 
 // Ephemeral report state deliberately stays outside ordinary conversation history.
-export function ChatReportReview({ token, disabled }: { token: () => Promise<string>; disabled: boolean }) {
+export const REPORT_REVIEW_OFFLINE = "Report review isn't connected yet, so mentions can't be extracted and nothing you enter here is sent. You can still use ordinary chat.";
+
+/** `available` is false only when the server has confirmed the extraction service is not connected. */
+export function ChatReportReview({ token, disabled, available = null }: { token: () => Promise<string>; disabled: boolean; available?: boolean | null }) {
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<ReportResult | null>(null);
@@ -15,6 +18,7 @@ export function ChatReportReview({ token, disabled }: { token: () => Promise<str
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const locked = busy || explaining || disabled;
+  const offline = available === false;
 
   function invalidate() { setResult(null); setExplanation(""); setError(""); }
   function clear() {
@@ -23,7 +27,7 @@ export function ChatReportReview({ token, disabled }: { token: () => Promise<str
   }
   async function review(event: FormEvent) {
     event.preventDefault();
-    if (locked || (!file && !text.trim())) return;
+    if (locked || offline || (!file && !text.trim())) return;
     invalidate();
     const invalid = file ? reportFileError(file) : text.length > REPORT_TEXT_LIMIT ? "Use no more than 12,000 characters." : null;
     if (invalid) { setError(invalid); return; }
@@ -71,6 +75,7 @@ export function ChatReportReview({ token, disabled }: { token: () => Promise<str
   return (
     <details className="rounded-lg border border-border px-3 py-2 text-sm">
       <summary className="cursor-pointer font-medium">Review an ECG or MRI report</summary>
+      {offline && <p role="status" className="mt-3 rounded-md border border-warning/40 bg-warning/10 p-2 text-xs">{REPORT_REVIEW_OFFLINE}</p>}
       <form onSubmit={(event) => void review(event)} className="mt-3 space-y-3">
         <p className="text-xs text-muted-foreground">Remove names, dates of birth and other identifying details first. Paste up to 12,000 characters or choose one text PDF (first eight pages), PNG or JPEG up to 5 MB.</p>
         <Textarea aria-label="De-identified report text" value={text} onChange={(event) => { setText(event.target.value); invalidate(); }} disabled={locked || !!file} rows={3} />
@@ -78,7 +83,7 @@ export function ChatReportReview({ token, disabled }: { token: () => Promise<str
         <input ref={fileInput} type="file" accept=".pdf,.png,.jpg,.jpeg" aria-label="Choose a de-identified report" disabled={locked} onChange={(event) => { setFile(event.target.files?.[0] ?? null); invalidate(); }} className="w-full min-w-0 text-xs" />
         {file && <Button type="button" size="sm" variant="ghost" disabled={locked} onClick={() => { setFile(null); invalidate(); if (fileInput.current) fileInput.current.value = ""; }}>Remove file</Button>}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" size="sm" disabled={locked || (!file && !text.trim())}>{busy ? "Extracting mentions…" : "Extract mentions"}</Button>
+          <Button type="submit" size="sm" disabled={locked || offline || (!file && !text.trim())}>{busy ? "Extracting mentions…" : "Extract mentions"}</Button>
           <Button type="button" size="sm" variant="ghost" disabled={locked} onClick={clear}>Clear report</Button>
         </div>
         <p className="text-xs text-muted-foreground">Reports and explanations are not saved to chat history. Closing Cardi clears this report. Mentions are not diagnoses.</p>

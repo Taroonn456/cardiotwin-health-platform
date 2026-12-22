@@ -85,13 +85,19 @@ function Mri() {
       if (!ed || !es) throw new Error("Choose both mask files.");
       const stamp = Date.now();
       const paths = [ed, es].map((f, i) => `${uid}/mri/${stamp}-${i === 0 ? "ed" : "es"}-${f.name.replace(/[^\w.-]/g, "_")}`);
-      for (const [i, f] of [ed, es].entries()) {
-        const up = await supabase.storage.from("ecg-files").upload(paths[i]!, f, { contentType: "application/octet-stream" });
-        if (up.error) throw new Error("Upload failed. Please try again.");
+      try {
+        for (const [i, f] of [ed, es].entries()) {
+          const up = await supabase.storage.from("ecg-files").upload(paths[i]!, f, { contentType: "application/octet-stream" });
+          if (up.error) throw new Error("Upload failed. Please try again.");
+        }
+        const out = await run({ data: { edPath: paths[0]!, esPath: paths[1]!, edName: ed.name, esName: es.name, assumeMm } });
+        if (!out.ok) throw new Error(out.error);
+        return out;
+      } catch (e) {
+        // Masks that produced no result are not kept in storage.
+        await supabase.storage.from("ecg-files").remove(paths);
+        throw e instanceof Error && e.message ? e : new Error("The calculation couldn't be completed. Please try again.");
       }
-      const out = await run({ data: { edPath: paths[0]!, esPath: paths[1]!, edName: ed.name, esName: es.name, assumeMm } });
-      if (!out.ok) throw new Error(out.error);
-      return out.result;
     },
     onMutate: () => setErr(null),
     onError: (e) => setErr(e instanceof Error ? e.message : "Something went wrong."),
@@ -104,7 +110,7 @@ function Mri() {
     if (f && f.size > 80 * 1024 * 1024) { setErr("Each mask must be under 80 MB."); set(null); return; }
     setErr(null); set(f);
   };
-  const shown = analyse.data ?? latest.data?.result;
+  const shown = analyse.data?.result ?? latest.data?.result;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -132,7 +138,10 @@ function Mri() {
           {analyse.isPending ? "Calculating…" : "Upload & calculate"}
         </Button>
         {err && <p role="alert" className="mt-3 text-sm text-destructive">{err}</p>}
+        {analyse.data && !analyse.data.saved && <p role="alert" className="mt-3 text-sm text-warning">These values were calculated but couldn't be saved to your history. They will disappear when you leave this page.</p>}
+        {latest.isError && <p role="alert" className="mt-3 text-sm text-destructive">Your saved MRI measurements couldn't be loaded. Refresh to try again.</p>}
       </Panel>
+      {shown && !analyse.data && latest.data && <p className="text-xs text-muted-foreground">Showing your last saved calculation from {new Date(latest.data.at).toLocaleString()}.</p>}
       {shown ? <Results r={shown} /> : latest.isLoading ? null : (
         <EmptyState icon={<Box className="h-8 w-8" />} title="No MRI measurements yet" text="Upload a matched pair of ED and ES masks to see left and right ventricle volumes and ejection fraction." />
       )}

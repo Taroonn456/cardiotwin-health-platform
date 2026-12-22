@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseEcgText, qtcBazett, readEcgImageReport } from "@/lib/ecg";
+import { ecgFailureReason, parseEcgText, qtcBazett, readEcgImageReport, readEcgScores } from "@/lib/ecg";
 
 describe("ECG helpers", () => {
   it("Bazett QTc equals QT at 60 bpm", () => expect(qtcBazett(400, 60)).toBe(400));
@@ -16,5 +16,15 @@ describe("ECG helpers", () => {
     expect(readEcgImageReport({ image_report: report })).toEqual(report);
     expect(readEcgImageReport({ superclass_probabilities: { NORM: 0.8 } })).toBeNull();
     expect(readEcgImageReport({ image_report: { ...report, measurements: { qtc_ms: "425" } } })).toBeNull();
+  });
+  it("reads a stored failure reason only when one exists", () => {
+    expect(ecgFailureReason({ analysis_error: " Expected 12 leads " })).toBe("Expected 12 leads");
+    expect(ecgFailureReason({ analysis_error: null })).toBeNull();
+    expect(ecgFailureReason(null)).toBeNull();
+  });
+  it("reads only the scores the service returned", () => {
+    expect(readEcgScores({ superclass_probabilities: { NORM: 0.956, MI: "high" } })).toEqual({ source: "waveform", scores: [{ name: "Normal pattern", percent: 96 }] });
+    expect(readEcgScores({ classification_source: "ecg_report_pixels" })).toEqual({ source: "image", scores: [] });
+    expect(readEcgScores(null).scores).toEqual([]);
   });
 });

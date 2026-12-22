@@ -7,7 +7,7 @@ import { REPORT_FIXTURE, SYNTHETIC_REPORT } from "./report-fixture";
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 it("keeps report content out of future ordinary chat and clears it on close", async () => {
   Element.prototype.scrollIntoView = vi.fn();
-  const fetcher = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => REPORT_FIXTURE }).mockResolvedValueOnce(new Response("Report explanation")).mockResolvedValueOnce(new Response("Ordinary chat reply"));
+  const fetcher = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => ({ reportReview: true }) }).mockResolvedValueOnce({ ok: true, json: async () => REPORT_FIXTURE }).mockResolvedValueOnce(new Response("Report explanation")).mockResolvedValueOnce(new Response("Ordinary chat reply"));
   vi.stubGlobal("fetch", fetcher); render(<ChatWidget />);
   fireEvent.click(screen.getByRole("button", { name: "Open CardioTwin assistant" }));
   fireEvent.click(screen.getByText("Review an ECG or MRI report"));
@@ -18,7 +18,7 @@ it("keeps report content out of future ordinary chat and clears it on close", as
   fireEvent.change(screen.getByLabelText("Message"), { target: { value: "What is QTc?" } });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText("Ordinary chat reply");
-  const request = JSON.parse(fetcher.mock.calls[2]?.[1].body);
+  const request = JSON.parse(fetcher.mock.calls[3]?.[1].body);
   expect(request.report).toBeUndefined(); expect(JSON.stringify(request)).not.toContain("chest pain"); expect(JSON.stringify(request)).not.toContain("Report explanation");
   fireEvent.click(screen.getByRole("button", { name: "Close assistant" }));
   fireEvent.click(screen.getByRole("button", { name: "Open CardioTwin assistant" }));

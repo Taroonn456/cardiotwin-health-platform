@@ -18,3 +18,14 @@
 - [x] Verify synthetic mention categories, context preservation, limits, isolated explanations, errors and authorization (fixture extraction; real authenticated Cardi explanation).
 - [x] Run frontend tests (41 passed), service tests (15 passed), signed-in desktop/mobile browser checks and production build (passed).
 - [ ] Connect and verify real CardioNER inference; user confirmed not deployed; waits on private service deployment and matching REPORT_NER_URL / REPORT_NER_TOKEN.
+
+# Reliability audit (synthetic data only)
+- [x] ECG: an unreachable or sleeping analysis service no longer marks a file failed; refused files keep the service's reason; interrupted runs can be retried; orphaned uploads are removed.
+- [x] MRI: same service handling; masks that produce no result are removed; unsaved results are flagged; first live check passed with synthetic masks (LV EF 50.0%, RV EF 40.0%).
+- [x] Reports: page and PDF list stored measurements, labelled research scores and failure reasons; load errors are shown.
+- [x] Cardi: long or failed conversations no longer break later questions; report review states up front when it is not connected.
+- [x] Medication Safety: states that the list is a fixed 15-medicine reference set.
+- [x] 79 frontend tests pass; signed-in preview check passed; build OK.
+- [ ] Clinical Insights "Clinical parameters" and the risk-score panel have no way to enter or produce data yet (no clinical-data form, no per-user clinical model service).
+- [ ] Medication Safety does not check a person's own medicines against their ECG; it is a lookup list only.
+- [ ] Digital Twin heart and ECG are simulated and not driven by uploaded data.
