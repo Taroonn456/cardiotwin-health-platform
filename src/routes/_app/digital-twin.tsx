@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { HeartViewer } from "@/components/heart/HeartViewer";
 import { HEART_HOTSPOTS } from "@/components/heart/hotspots";
-import { EcgTrace } from "@/components/app/EcgTrace";
+import { EcgMonitorTrace } from "@/components/app/EcgMonitorTrace";
 import { PageHeader, Panel, SampleBadge } from "@/components/app/PageHeader";
 import { appHead } from "@/components/app/head";
 import { useAuth } from "@/hooks/use-auth";
 import { ecgQuery, profileQuery } from "@/lib/data";
 import { qtcBazett, simulateBeat } from "@/lib/ecg";
+import { cardiacPhaseAt } from "@/lib/ecg-monitor";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 
@@ -36,8 +37,7 @@ function Twin() {
     let raf = 0;
     const start = performance.now();
     const loop = (now: number) => {
-      const rr = 60000 / p.bpm;
-      setCursor(((now - start) % rr) / rr);
+      setCursor(cardiacPhaseAt(now - start, p.bpm));
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -69,8 +69,8 @@ function Twin() {
         <div className="space-y-4">
           <Panel>
             <div className="flex items-center justify-between"><p className="font-semibold">Synchronized ECG</p><span className="rounded-md border border-border px-2 py-1 text-xs">QTc {qtc} ms</span></div>
-            <p className="text-xs text-muted-foreground">Lead II · parametric signal</p>
-            <div className="mt-3 h-44"><EcgTrace points={beat.map((b) => b.v)} cursor={cursor} label="Simulated single heartbeat ECG" /></div>
+            <div className="mt-1 flex items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Lead II · scrolling monitor</p><SampleBadge label="Simulated ECG" /></div>
+            <div className="mt-3 h-44"><EcgMonitorTrace points={beat.map((b) => b.v)} phase={cursor} label="Simulated scrolling lead II ECG" /></div>
             <div className="mt-1 flex justify-between text-[10px] text-muted-foreground"><span>0 ms</span><span>RR {Math.round(60000 / p.bpm)} ms</span><span>1 cardiac cycle</span></div>
           </Panel>
           <Panel>
