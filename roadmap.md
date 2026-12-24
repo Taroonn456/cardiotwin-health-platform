@@ -7,7 +7,7 @@
 - [x] Verify the new image CNN on live Render: deployment is live and health reports image_model_loaded true.
 - [x] Upload the supplied MI_100.jpg through the signed-in app and analyze on Render: processed with NORM 2%, MI 89%, STTC 2%, CD 73%, HYP 4%; temporary test upload removed.
 - [x] Clarify that missing printed measurements do not mean image classification failed.
-- [ ] Re-test HB(100).jpg when the report is supplied; that image is not in the uploaded model archive.
+- [x] HB(100).jpg re-analysed by the user on 24 Dec: processed with image-based research scores.
 
 # Earlier outstanding service tasks (outside this request)
 - [ ] Set a shared ECG service access token on Render and CardioTwin.
@@ -34,3 +34,7 @@
 - Done: 27 synthetic mask pairs run through the real upload path (anisotropic, oblique, metre and unit-less grids; mismatched grids; bad labels; empty masks; damaged files); all volumes and EF matched the expected values, all bad inputs were refused, no refused upload stayed in storage.
 - Done: refusals are reworded in the app (`src/lib/mri.ts`), identical ED/ES masks carry a caution, unexpected client failures show a plain message.
 - Waiting on the analysis service rebuilding from the repository: a damaged compressed mask that breaks decompression is refused as a bad file (422) instead of a server error. Until then such a file shows the "service didn't respond" message.
+
+## ECG analyze error, 24 Dec
+- Done: cause found. The free Render service went to sleep at 05:03 UTC and did not wake for the 05:10-05:18 attempts; after a manual restart it answers, and a synthetic 12-lead CSV uploaded through the app was processed (HR 72.3 bpm, five research scores), then deleted.
+- [ ] Waits on the user: decide whether to move the Render service to a paid always-on instance, or keep the free one and accept a wake-up delay after idle periods.
